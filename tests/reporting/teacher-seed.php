@@ -1,0 +1,53 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CI-only visual fixture. Never reachable over HTTP or run outside explicit CI.
+define('CLI_SCRIPT', true);
+if (getenv('SELEDA_REPORT_SCREENSHOTS') !== '1' || PHP_SAPI !== 'cli') {
+    exit(1);
+}
+require(dirname(__DIR__, 4) . '/config.php');
+require_once($CFG->libdir . '/testing/generator/lib.php');
+require_once($CFG->dirroot . '/mod/seledascorm/report/timhirt_reporting.php');
+\core\session\manager::set_user(get_admin());
+$g = new testing_data_generator();
+$course = $g->create_course(['fullname' => 'Teacher report visual checks', 'shortname' => 'seleda-visual']);
+$activity = $g->create_module('seledascorm', ['course' => $course->id, 'name' => 'Cells and organelles', 'grademethod' => 1]);
+$sco = $DB->get_record('seledascorm_scoes', ['seledascorm' => $activity->id, 'seledascormtype' => 'sco'], '*', IGNORE_MULTIPLE);
+$catalogue = [];
+for ($i = 0; $i < 6; $i++) {
+    $catalogue['q' . $i . '-r1'] = ['prompt' => ['Which organelle makes ATP?', 'What protects a cell?',
+        'Name the energy molecule', 'Where does respiration happen?', 'Describe osmosis', 'Label the nucleus'][$i],
+        'type' => 'choice', 'block' => 'Quiz', 'options' => ['a' => 'Mitochondrion', 'b' => 'Nucleus'],
+        'tracking' => ['mode' => 'graded']];
+}
+$learner = 0;
+foreach ([92, 58, 41, null] as $index => $score) {
+    $user = $g->create_user(['firstname' => ['Hana', 'Dawit', 'Selam', 'No attempt'][$index], 'lastname' => 'Example']);
+    $g->enrol_user($user->id, $course->id, 'student');
+    if ($index === 2) {
+        $learner = $user->id;
+    }
+    if ($score === null) {
+        continue;
+    }
+    $data = ['cmi.core.lesson_status' => $index === 0 ? 'completed' : 'incomplete', 'cmi.core.score.raw' => $score,
+        \mod_seledascorm\local\timhirt_reporting::SNAPSHOT => json_encode($catalogue),
+        'seleda.usage.v1.a.' . str_repeat('a', 24) => json_encode(['v' => 1, 'id' => 'quiz', 'title' => 'Quiz',
+            'type' => 'quiz', 'ms' => 1140000, 'visits' => 1])];
+    for ($i = 0; $i < 6; $i++) {
+        $correct = $index === 0 || $i < 2;
+        foreach (['id' => 'q' . $i . '-r1', 'type' => 'choice', 'student_response' => $correct ? 'a' : 'b',
+                'result' => $correct ? 'correct' : 'wrong', 'correct_responses_0.pattern' => 'a'] as $key => $value) {
+            $data['cmi.interactions_' . $i . '.' . $key] = $value;
+        }
+    }
+    foreach ($data as $element => $value) {
+        $DB->insert_record('seledascorm_scoes_track', (object)['userid' => $user->id, 'seledascormid' => $activity->id,
+            'scoid' => $sco->id, 'attempt' => 1, 'element' => $element, 'value' => (string)$value, 'timemodified' => time()]);
+    }
+}
+$empty = $g->create_module('seledascorm', ['course' => $course->id, 'name' => 'No attempts']);
+$teacher = $g->create_user(['username' => 'reportteacher', 'password' => 'Teacher-Secret-123!']);
+$g->enrol_user($teacher->id, $course->id, 'editingteacher');
+file_put_contents(getenv('SELEDA_REPORT_FIXTURE'), json_encode(['id' => $activity->cmid, 'learner' => $learner, 'empty' => $empty->cmid]));

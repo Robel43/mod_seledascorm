@@ -1,0 +1,26 @@
+{{! This file is part of Moodle. SPDX-License-Identifier: GPL-3.0-or-later }}
+<section class="tr-card">
+    <h2>{{#str}}trlearners, mod_seledascorm{{/str}}</h2>
+    <table class="tr-table">
+        <caption class="sr-only">{{#str}}trlearners, mod_seledascorm{{/str}}</caption>
+        <thead><tr>
+            <th scope="col">{{#str}}trname, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}trstatus, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}trscore, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}trtime, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}trlastactive, mod_seledascorm{{/str}}</th>
+        </tr></thead>
+        <tbody>{{#rows}}<tr>
+            <th scope="row"><a href="{{url}}">{{name}}</a></th>
+            <td data-label="{{#str}}trstatus, mod_seledascorm{{/str}}"><span class="tr-chip tr-status-{{statuscode}}">{{status}}</span>
+                {{#needshelp}}<span class="tr-chip tr-warning">{{#str}}trneedshelp, mod_seledascorm{{/str}}</span>{{/needshelp}}</td>
+            <td data-label="{{#str}}trscore, mod_seledascorm{{/str}}"><span>{{score}}</span>
+                {{#hasscore}}<span class="tr-scorebar" aria-hidden="true"><i style="width:{{scorewidth}}%"></i></span>{{/hasscore}}</td>
+            <td data-label="{{#str}}trtime, mod_seledascorm{{/str}}">{{time}}</td>
+            <td data-label="{{#str}}trlastactive, mod_seledascorm{{/str}}">{{last}}</td>
+        </tr>{{/rows}}
+        {{^rows}}<tr><td colspan="5">{{#str}}trnomatches, mod_seledascorm{{/str}}</td></tr>{{/rows}}
+        </tbody>
+    </table>
+    {{{paging}}}
+</section>

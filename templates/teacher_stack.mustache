@@ -1,0 +1,10 @@
+{{! This file is part of Moodle. SPDX-License-Identifier: GPL-3.0-or-later }}
+<div class="tr-stack" aria-hidden="true">
+    {{#stack}}<span class="tr-segment tr-{{state}}" style="width:{{width}}%"></span>{{/stack}}
+</div>
+<ul class="tr-legend">
+    {{#stack}}<li><span class="tr-dot tr-{{state}}" aria-hidden="true"></span>{{label}}: {{count}}</li>{{/stack}}
+</ul>
+<table class="sr-only"><caption>{{#str}}trresultsbypage, mod_seledascorm{{/str}}</caption><tbody>
+    {{#stack}}<tr><th scope="row">{{label}}</th><td>{{count}}</td></tr>{{/stack}}
+</tbody></table>

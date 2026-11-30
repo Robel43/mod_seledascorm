@@ -23,6 +23,10 @@ jobs:
           php -l datamodel.php
           find report tests/reporting -name '*.php' -print0 | xargs -0 -n1 php -l
           php -l lang/en/seledascorm.php
+          php -l teacher.php
+          php -l classes/local/teacher_data.php
+          php -l classes/local/report_access.php
+          php -l classes/output/teacher_renderer.php
           php -l dashboard.php
           php -l classes/local/reporting_dashboard.php
           php -l classes/local/learning_insights.php
@@ -51,6 +55,7 @@ jobs:
           php tests/reporting/dashboard.php
           php tests/reporting/learning-insights.php
           php tests/reporting/report-navigation.php
+          php tests/reporting/teacher-data.php
           export NODE_PATH="$RUNNER_TEMP/dashboard-browser/node_modules"
           node --test tests/reporting/*.test.cjs
   moodle-dashboard:
@@ -98,7 +103,7 @@ jobs:
           $CFG->dbpass = 'moodle';
           $CFG->prefix = 'mdl_';
           $CFG->dboptions = ['dbport' => 3306, 'dbcollation' => 'utf8mb4_unicode_ci'];
-          $CFG->wwwroot = 'http://localhost';
+          $CFG->wwwroot = 'http://127.0.0.1:8000';
           $CFG->dataroot = getenv('RUNNER_TEMP') . '/moodledata';
           $CFG->admin = 'admin';
           $CFG->directorypermissions = 0777;
@@ -114,3 +119,23 @@ jobs:
           cd "$RUNNER_TEMP/moodle"
           vendor/bin/phpunit mod/seledascorm/tests/local/dashboard_test.php
           vendor/bin/phpunit mod/seledascorm/tests/local/report_role_setting_test.php
+          vendor/bin/phpunit mod/seledascorm/tests/local/teacher_data_test.php
+      - name: Native teacher browser and screenshot checks
+        env:
+          SELEDA_REPORT_SCREENSHOTS: '1'
+          SELEDA_REPORT_FIXTURE: ${{ runner.temp }}/teacher-fixture.json
+          SELEDA_REPORT_SCREENSHOT_DIR: ${{ runner.temp }}/teacher-screenshots
+        run: |
+          npm install --prefix "$RUNNER_TEMP/teacher-browser" playwright@1.56.1
+          node "$RUNNER_TEMP/teacher-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          php tests/reporting/teacher-seed.php
+          php -S 127.0.0.1:8000 -t "$RUNNER_TEMP/moodle" > "$RUNNER_TEMP/teacher-server.log" 2>&1 &
+          export NODE_PATH="$RUNNER_TEMP/teacher-browser/node_modules"
+          node tests/reporting/teacher-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teacher-report-screenshots
+          path: |
+            ${{ runner.temp }}/teacher-screenshots
+            ${{ runner.temp }}/teacher-server.log

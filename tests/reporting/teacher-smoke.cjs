@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Native Moodle browser smoke; fixture is created only in CI's disposable database.
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+(async () => {
+    const fixture = JSON.parse(fs.readFileSync(process.env.SELEDA_REPORT_FIXTURE));
+    const out = process.env.SELEDA_REPORT_SCREENSHOT_DIR;
+    fs.mkdirSync(out, {recursive: true});
+    const browser = await chromium.launch({headless: true});
+    const page = await browser.newPage({viewport: {width: 1366, height: 1000}});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('http://127.0.0.1:8000/login/index.php');
+    await page.locator('#username').fill('reportteacher');
+    await page.locator('#password').fill('Teacher-Secret-123!');
+    await Promise.all([page.waitForURL(url => !url.pathname.includes('/login/')), page.locator('#loginbtn').click()]);
+    for (const width of [1366, 390]) {
+        await page.setViewportSize({width, height: 1000});
+        for (const screen of ['overview', 'learners', 'questions', 'learner']) {
+            const url = `http://127.0.0.1:8000/mod/seledascorm/teacher.php?id=${fixture.id}&screen=${screen}` +
+                (screen === 'learner' ? `&learner=${fixture.learner}` : '');
+            const response = await page.goto(url);
+            assert.equal(response.status(), 200, screen);
+            await page.locator('.mod-seledascorm-report h1').waitFor();
+            assert.equal(await page.getByRole('link', {name: 'Technical', exact: true}).count(), 0);
+            assert.equal(await page.locator('.errorbox').count(), 0);
+            assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), `${screen} overflow at ${width}`);
+            if (screen === 'overview') {
+                await page.locator('.chart-area canvas').first().waitFor();
+                await page.getByRole('button', {name: /show chart data/i}).first().click();
+                assert(await page.locator('.chart-table-data').first().isVisible(), 'Chart table fallback');
+            }
+            if (screen === 'learner') {
+                await page.getByRole('link', {name: 'Incorrect', exact: true}).click();
+                assert(await page.locator('.tr-page[open]').count(), 'Weakest page expanded');
+            }
+            await page.screenshot({path: `${out}/${screen}-${width}.png`, fullPage: true});
+        }
+    }
+    await page.goto(`http://127.0.0.1:8000/mod/seledascorm/teacher.php?id=${fixture.empty}`);
+    await page.getByText('No attempts yet', {exact: true}).waitFor();
+    await page.screenshot({path: `${out}/no-attempts-390.png`, fullPage: true});
+    const denied = await page.goto(`http://127.0.0.1:8000/mod/seledascorm/teacher.php?id=${fixture.id}&screen=technical`);
+    assert.equal(denied.status(), 403);
+    await page.getByText('Your role cannot view this report', {exact: true}).waitFor();
+    await page.screenshot({path: `${out}/no-access-390.png`, fullPage: true});
+    assert.deepEqual(errors, [], 'Browser runtime errors');
+    await browser.close();
+    console.log('PASS: native Moodle teacher tabs, charts, data table fallback, mobile, filters and friendly denial');
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -35,6 +35,7 @@ if (in_array('--asseturls', $argv)) {
     echo json_encode(array_map(function($file) { return \mod_seledascorm\local\presentation_assets::css($file)->out(false); }, ['dashboard.css','learner-layout.css']));
     exit;
 }
+class context_module { public static function instance($id) { return (object)['id'=>$id]; } }
 class moodle_exception extends Exception {}
 class required_capability_exception extends Exception {function __construct(...$args) { parent::__construct('Denied'); }}
 eval('namespace core\access; class get_user_capability_course_helper {static function get_sql(...$a){return $GLOBALS["scope"];}}');

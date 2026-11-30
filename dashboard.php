@@ -60,7 +60,15 @@ if (!empty($options['fromts']) && !empty($options['tots']) && $options['fromts']
 $download = optional_param('download', '', PARAM_ALPHA);
 $model = ['filters' => $filters, 'activity' => null];
 if ($filters['id'] && $filters['view'] === 'teacher') {
+    if ($filters['tab'] !== 'technical' && !$filters['diagnostics']) {
+        redirect(new moodle_url('/mod/seledascorm/teacher.php', [
+            'id' => $filters['id'], 'screen' => $filters['learner'] ? 'learner' : $filters['panel'],
+            'learner' => $filters['learner'], 'attempt' => $filters['attempt'], 'group' => $filters['group'],
+            'search' => $filters['search'], 'page' => $filters['page'],
+        ]));
+    }
     [$activity, $cm, $course] = service::activity($filters['id']);
+    \mod_seledascorm\local\report_access::require_technical($cm->context);
     $metrics = service::overview($activity, $cm, $filters['group'], $options);
     $model['activity'] = $activity;
     $model['coursename'] = $course->fullname;

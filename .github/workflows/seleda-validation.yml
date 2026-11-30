@@ -53,7 +53,7 @@ jobs:
           grep -F "\$string['modulename'] = 'Seleda';" lang/en/seledascorm.php
           test -f report/timhirt_reporting.php
           grep -F "timhirt_reporting::snapshot" datamodel.php
-          grep -F "timhirt_reporting::rows" report/userreportinteractions.php
+          grep -F "teacher.php" report/userreportinteractions.php
           grep -F "mod_seledascorm/brandname" settings.php
           grep -F "mod_seledascorm/brandlogo" settings.php
           grep -F "function seledascorm_get_brand_name()" lib.php

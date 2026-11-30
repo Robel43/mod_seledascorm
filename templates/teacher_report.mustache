@@ -1,0 +1,41 @@
+{{! This file is part of Moodle. SPDX-License-Identifier: GPL-3.0-or-later }}
+<div class="mod-seledascorm-report">
+    <header class="tr-heading"><div><span class="tr-muted">{{#str}}trteacherreport, mod_seledascorm{{/str}}</span><h1>{{{name}}}</h1></div>
+        <nav class="tr-tabs" aria-label="{{#str}}trreportnavigation, mod_seledascorm{{/str}}">
+            {{#tabs}}<a href="{{url}}" {{#current}}aria-current="page"{{/current}}>{{label}}</a>{{/tabs}}
+            {{#technical}}<a href="{{technicalurl}}">{{#str}}trtechnical, mod_seledascorm{{/str}}</a>{{/technical}}
+        </nav>
+    </header>
+    {{^learner}}<form method="get" class="tr-card tr-filters">
+        <input type="hidden" name="id" value="{{cmid}}"><input type="hidden" name="screen" value="{{filters.screen}}">
+        {{#hasgroups}}<div><label for="tr-group">{{#str}}trgroup, mod_seledascorm{{/str}}</label><select name="group" id="tr-group" class="custom-select">
+            <option value="0">{{#str}}trallgroups, mod_seledascorm{{/str}}</option>{{#groups}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/groups}}
+        </select></div>{{/hasgroups}}
+        <div><label for="tr-search">{{#str}}trsearchlearners, mod_seledascorm{{/str}}</label><input class="form-control" id="tr-search" name="search" value="{{filters.search}}"></div>
+        <div><label for="tr-state">{{#str}}trstatus, mod_seledascorm{{/str}}</label><select class="custom-select" name="state" id="tr-state">{{#states}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/states}}</select></div>
+        <button type="submit" class="btn btn-primary">{{#str}}trapply, mod_seledascorm{{/str}}</button>
+        <span class="tr-muted" title="{{#str}}trlatesttooltip, mod_seledascorm{{/str}}">{{#str}}trlatestattempt, mod_seledascorm{{/str}}</span>
+    </form>{{/learner}}
+    {{{empty}}}
+    {{#overview}}<div class="tr-cards">{{#cards}}<div class="tr-card tr-kpi"><span>{{label}}</span><strong>{{value}}</strong></div>{{/cards}}</div>
+        <div class="tr-charts">{{#charts}}<section class="tr-card" aria-label="{{title}}"><h2>{{title}}</h2>{{{html}}}</section>{{/charts}}</div>
+    {{/overview}}
+    {{#overview}}{{> mod_seledascorm/teacher_people}}{{/overview}}
+    {{#learners}}{{> mod_seledascorm/teacher_people}}{{/learners}}
+    {{#questionsscreen}}<section class="tr-card"><h2>{{#str}}trallanswers, mod_seledascorm{{/str}}</h2>
+        {{#answerstack}}<div class="tr-answer-count"><span class="tr-dot tr-{{state}}" aria-hidden="true"></span>{{label}}: {{count}}</div>{{/answerstack}}
+        <div class="tr-stack" aria-hidden="true">{{#answerstack}}<span class="tr-segment tr-{{state}}" style="width:{{width}}%"></span>{{/answerstack}}</div>
+    </section>
+    <section class="tr-card"><h2>{{#str}}trworstfirst, mod_seledascorm{{/str}}</h2>
+        <table class="tr-table"><caption class="sr-only">{{#str}}trquestions, mod_seledascorm{{/str}}</caption><thead><tr>
+            <th scope="col">{{#str}}trquestion, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trpage, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}trpercentcorrect, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trcommonwrong, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}trtoreview, mod_seledascorm{{/str}}</th>
+        </tr></thead><tbody>{{#questions}}<tr><th scope="row">{{question}}</th><td data-label="{{#str}}trpage, mod_seledascorm{{/str}}">{{page}}</td>
+            <td data-label="{{#str}}trpercentcorrect, mod_seledascorm{{/str}}">{{percent}}<span class="tr-scorebar" aria-hidden="true"><i style="width:{{width}}%"></i></span></td>
+            <td data-label="{{#str}}trcommonwrong, mod_seledascorm{{/str}}">{{common}} <span class="tr-muted">{{share}}</span></td>
+            <td data-label="{{#str}}trtoreview, mod_seledascorm{{/str}}"><a href="{{url}}">{{review}}</a></td></tr>{{/questions}}</tbody></table>
+        {{{questionpaging}}}{{{notracking}}}
+    </section>{{/questionsscreen}}
+    {{#learner}}{{> mod_seledascorm/teacher_learner}}{{/learner}}
+</div>

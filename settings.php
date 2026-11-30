@@ -330,6 +330,10 @@ document.addEventListener("DOMContentLoaded", function() {
                                                     get_string('updatefreqdesc', 'mod_seledascorm'),
                                                     0, seledascorm_get_updatefreq_array()));
 
+    $settings->add(new admin_setting_configtext('seledascorm/reporthelpthreshold',
+        get_string('trhelpthreshold', 'mod_seledascorm'),
+        get_string('trhelpthresholddesc', 'mod_seledascorm'), 50, PARAM_INT));
+
     // Admin level settings.
     $settings->add(new admin_setting_heading('seledascorm/adminsettings', get_string('adminsettings', 'mod_seledascorm'), ''));
 

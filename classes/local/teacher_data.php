@@ -78,7 +78,9 @@ final class teacher_data {
         $universe = self::universe($catalogues, $pages);
         foreach ($latest as $answers) {
             foreach ($answers as $key => $answer) {
+                $assessable = !empty($universe[$key]['assessable']) || $answer['credit'] !== null;
                 $universe[$key] = $answer + ($universe[$key] ?? []);
+                $universe[$key]['assessable'] = $assessable;
             }
         }
         $questions = self::aggregate($universe, $latest, array_keys($learning['learners']));
@@ -132,7 +134,7 @@ final class teacher_data {
                 $key = hash('sha256', $scoid . ':native:' . $id);
                 $out[$key] = ['key' => $key, 'scoid' => $scoid, 'page' => $pages[$scoid]->title ?? '',
                     'question' => $definition['prompt'], 'response' => '', 'expected' => '', 'credit' => null,
-                    'submitted' => false];
+                    'submitted' => false, 'assessable' => true];
             }
         }
         return $out;
@@ -143,9 +145,10 @@ final class teacher_data {
         $out = [];
         foreach ($universe as $key => $definition) {
             $answer = $answers[$key] ?? array_replace($definition, ['response' => '', 'credit' => null, 'submitted' => false]);
-            $answer['state'] = !$answer['submitted'] || trim($answer['response']) === '' ? 'unanswered' :
+            $assessable = !empty($definition['assessable']) || ($definition['credit'] ?? null) !== null || $answer['credit'] !== null;
+            $answer['state'] = !$assessable ? 'recorded' : (!$answer['submitted'] || trim($answer['response']) === '' ? 'unanswered' :
                 ($answer['credit'] === null ? 'recorded' : ($answer['credit'] >= 1 ? 'correct' :
-                    ($answer['credit'] > 0 ? 'partial' : 'incorrect')));
+                    ($answer['credit'] > 0 ? 'partial' : 'incorrect'))));
             $out[$key] = $answer;
         }
         return $out;
@@ -155,6 +158,12 @@ final class teacher_data {
     public static function aggregate(array $universe, array $latest, array $people): array {
         $questions = [];
         foreach ($universe as $key => $definition) {
+            foreach ($people as $userid) {
+                if (isset($latest[$userid][$key]) && $latest[$userid][$key]['credit'] !== null) {
+                    $definition['assessable'] = true;
+                    break;
+                }
+            }
             $q = $definition + ['correct' => 0, 'incorrect' => 0, 'unanswered' => 0, 'recorded' => 0,
                 'wrong' => [], 'review' => [], 'credits' => []];
             foreach ($people as $userid) {

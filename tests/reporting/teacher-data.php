@@ -57,4 +57,8 @@ $custom = [(object)['scoid' => 7, 'element' => 'seleda.usage.v1.a', 'value' => j
 $decoded = teacher_data::decode($custom, [], $pages);
 check(reset($decoded)['response'] === '<script>alert(1)</script>' && reset($decoded)['credit'] === null,
     'Learner text preserved for escaping at the template boundary, without assigning a grade');
+$neutralquestions = teacher_data::aggregate($decoded, [1 => $decoded], [1, 2]);
+$neutralquestion = reset($neutralquestions);
+check($neutralquestion['accuracy'] === null && $neutralquestion['unanswered'] === 0 && !$neutralquestion['review'],
+    'Unassessed open writing must not become a failed question because other participants have not submitted');
 echo "PASS: latest readable answers, unanswered coverage, neutral writing, review scope and five score bands\n";

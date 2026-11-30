@@ -50,5 +50,10 @@ foreach ([92, 58, 41, null] as $index => $score) {
 }
 $empty = $g->create_module('seledascorm', ['course' => $course->id, 'name' => 'No attempts']);
 $teacher = $g->create_user(['username' => 'reportteacher', 'password' => 'Teacher-Secret-123!']);
+// Normal site login may use password peppers that the PHPUnit generator does not apply.
+update_internal_user_password($teacher, 'Teacher-Secret-123!');
+if (!validate_internal_user_password($teacher, 'Teacher-Secret-123!')) {
+    throw new RuntimeException('The CI teacher login fixture could not be verified.');
+}
 $g->enrol_user($teacher->id, $course->id, 'editingteacher');
 file_put_contents(getenv('SELEDA_REPORT_FIXTURE'), json_encode(['id' => $activity->cmid, 'learner' => $learner, 'empty' => $empty->cmid]));

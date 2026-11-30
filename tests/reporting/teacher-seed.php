@@ -55,5 +55,9 @@ update_internal_user_password($teacher, 'Teacher-Secret-123!');
 if (!validate_internal_user_password($teacher, 'Teacher-Secret-123!')) {
     throw new RuntimeException('The CI teacher login fixture could not be verified.');
 }
+$autherror = 0;
+if (!authenticate_user_login('reportteacher', 'Teacher-Secret-123!', false, $autherror)) {
+    throw new RuntimeException('Moodle rejected the CI teacher authentication: ' . $autherror);
+}
 $g->enrol_user($teacher->id, $course->id, 'editingteacher');
 file_put_contents(getenv('SELEDA_REPORT_FIXTURE'), json_encode(['id' => $activity->cmid, 'learner' => $learner, 'empty' => $empty->cmid]));

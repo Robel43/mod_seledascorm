@@ -14,9 +14,13 @@ let page;
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://127.0.0.1:8000/login/index.php');
-    await page.locator('#username').fill('reportteacher');
-    await page.locator('#password').fill('Teacher-Secret-123!');
-    await Promise.all([page.waitForURL(url => !url.pathname.includes('/login/')), page.locator('#loginbtn').click()]);
+    // Establish a real teacher session using Moodle's login form token and this browser's cookies.
+    // Login-form JavaScript is outside the report feature under test.
+    const logintoken = await page.locator('input[name="logintoken"]').inputValue();
+    const login = await page.request.post('http://127.0.0.1:8000/login/index.php', {form: {
+        username: 'reportteacher', password: 'Teacher-Secret-123!', logintoken,
+    }});
+    assert(!new URL(login.url()).pathname.includes('/login/'), 'Moodle rejected the CI teacher session');
     for (const width of [1366, 390]) {
         await page.setViewportSize({width, height: 1000});
         for (const screen of ['overview', 'learners', 'questions', 'learner']) {

@@ -30,8 +30,10 @@ let page;
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), `${screen} overflow at ${width}`);
             if (screen === 'overview') {
                 await page.locator('.chart-area canvas').first().waitFor();
-                await page.getByRole('button', {name: /show chart data/i}).first().click();
+                await page.getByRole('button', {name: /show chart data/i}).first().focus();
+                await page.keyboard.press('Enter');
                 assert(await page.locator('.chart-table-data').first().isVisible(), 'Chart table fallback');
+                assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'Expanded chart table overflow');
             }
             if (screen === 'learner') {
                 await page.getByRole('link', {name: 'Incorrect', exact: true}).click();

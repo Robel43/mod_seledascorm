@@ -81,6 +81,7 @@ class teacher_renderer extends \plugin_renderer_base {
                 'selected' => $filters['group'] === (int)$group->id];
         }
         $data['hasgroups'] = !empty($data['groups']);
+        $data['peoplefilters'] = in_array($filters['screen'], ['overview', 'learners'], true);
         $data['states'] = [];
         foreach (['', 'completed', 'inprogress', 'notstarted', 'needshelp', 'unknown'] as $state) {
             $data['states'][] = ['value' => $state, 'label' => self::text($state ?: 'allstatuses'),
@@ -141,7 +142,7 @@ class teacher_renderer extends \plugin_renderer_base {
             $data['questions'][] = ['question' => $q['question'], 'page' => $q['page'],
                 'percent' => self::percent($q['accuracy']), 'width' => $q['accuracy'] ?? 0,
                 'common' => $q['common'] ?? '—', 'share' => self::percent($q['share']), 'review' => count($q['review']),
-                'url' => self::url($filters, ['screen' => 'learners', 'question' => $q['key'], 'page' => 0])];
+                'url' => self::url($filters, ['screen' => 'learners', 'question' => $q['key'], 'page' => 0, 'search' => '', 'state' => ''])];
         }
         $data['questionpaging'] = $this->output->paging_bar(count($data['questions']), $filters['page'], 50,
             new \moodle_url('/mod/seledascorm/teacher.php', $filters));

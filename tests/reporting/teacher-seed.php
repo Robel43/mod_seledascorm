@@ -6,7 +6,7 @@ define('CLI_SCRIPT', true);
 if (getenv('SELEDA_REPORT_SCREENSHOTS') !== '1' || PHP_SAPI !== 'cli') {
     exit(1);
 }
-// CI symlinks the plugin into Moodle, so __DIR__ is not beneath Moodle's config.php.
+// Select the explicit disposable Moodle installation used by this CI job.
 require(getenv('RUNNER_TEMP') . '/moodle/config.php');
 require_once($CFG->libdir . '/testing/generator/lib.php');
 require_once($CFG->dirroot . '/mod/seledascorm/report/timhirt_reporting.php');

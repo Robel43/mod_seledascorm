@@ -11,8 +11,8 @@
         {{#hasgroups}}<div><label for="tr-group">{{#str}}trgroup, mod_seledascorm{{/str}}</label><select name="group" id="tr-group" class="custom-select">
             <option value="0">{{#str}}trallgroups, mod_seledascorm{{/str}}</option>{{#groups}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/groups}}
         </select></div>{{/hasgroups}}
-        <div><label for="tr-search">{{#str}}trsearchlearners, mod_seledascorm{{/str}}</label><input class="form-control" id="tr-search" name="search" value="{{filters.search}}"></div>
-        <div><label for="tr-state">{{#str}}trstatus, mod_seledascorm{{/str}}</label><select class="custom-select" name="state" id="tr-state">{{#states}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/states}}</select></div>
+        {{#peoplefilters}}<div><label for="tr-search">{{#str}}trsearchlearners, mod_seledascorm{{/str}}</label><input class="form-control" id="tr-search" name="search" value="{{filters.search}}"></div>
+        <div><label for="tr-state">{{#str}}trstatus, mod_seledascorm{{/str}}</label><select class="custom-select" name="state" id="tr-state">{{#states}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/states}}</select></div>{{/peoplefilters}}
         <button type="submit" class="btn btn-primary">{{#str}}trapply, mod_seledascorm{{/str}}</button>
         <span class="tr-muted" title="{{#str}}trlatesttooltip, mod_seledascorm{{/str}}">{{#str}}trlatestattempt, mod_seledascorm{{/str}}</span>
     </form>{{/learner}}

@@ -76,3 +76,7 @@
     .mod-seledascorm-report .tr-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; }
     .mod-seledascorm-report .tr-filters > div { width: 100%; }
 }
+
+.mod-seledascorm-report .chart-table-data table { width: 100%; max-width: 100%; table-layout: fixed; }
+.mod-seledascorm-report .chart-table-data th,
+.mod-seledascorm-report .chart-table-data td { overflow-wrap: anywhere; }

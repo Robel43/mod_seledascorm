@@ -35,6 +35,9 @@ let page;
                 await page.locator('.chart-area canvas').first().waitFor();
                 // Capture settled core-chart animations rather than an intermediate frame.
                 await page.waitForTimeout(1200);
+                const heights = await page.locator('.chart-area canvas').evaluateAll(canvases =>
+                    canvases.map(canvas => canvas.getBoundingClientRect().height));
+                assert(heights.every(height => height >= 240), 'Charts must retain a readable height at every viewport');
             }
             assert.equal(await page.getByRole('link', {name: 'Technical', exact: true}).count(), 0);
             assert.equal(await page.locator('.errorbox').count(), 0);

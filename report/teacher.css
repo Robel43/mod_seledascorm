@@ -84,4 +84,5 @@
 /* Moodle's chart renderer starts with a fixed-size canvas; keep it inside its grid card. */
 .mod-seledascorm-report .chart-area,
 .mod-seledascorm-report .chart-image { width: 100%; max-width: 100%; }
-.mod-seledascorm-report .chart-area canvas { max-width: 100%; height: auto !important; }
+.mod-seledascorm-report .chart-image { position: relative; height: 300px !important; }
+.mod-seledascorm-report .chart-area canvas { max-width: 100%; height: 100% !important; }

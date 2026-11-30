@@ -35,7 +35,8 @@ final class teacher_data {
             ORDER BY t.userid, t.attempt, t.scoid, t.id', ['activity' => $activity->id] + $params);
         $latest = [];
         $selected = [];
-        $decode = function(array $batch) use (&$latest, &$selected, $catalogues, $pages, $userid, $attempt) {
+        $selecteduniverse = [];
+        $decode = function(array $batch) use (&$latest, &$selected, &$selecteduniverse, $catalogues, $pages, $userid, $attempt) {
             if (!$batch) {
                 return;
             }
@@ -45,6 +46,19 @@ final class teacher_data {
             $latest[$person] = $answers;
             if ($person === $userid && (!$attempt || $number === $attempt)) {
                 $selected = $answers;
+                $historical = [];
+                foreach ($batch as $track) {
+                    if ($track->element === timhirt_reporting::SNAPSHOT) {
+                        $catalogue = json_decode($track->value, true);
+                        if (is_array($catalogue)) {
+                            $historical[$track->scoid] = $catalogue;
+                        }
+                    }
+                }
+                $selecteduniverse = self::universe($historical, $pages);
+                foreach ($answers as $key => $answer) {
+                    $selecteduniverse[$key] = $answer + ($selecteduniverse[$key] ?? []);
+                }
             }
         };
         $stream = (function() use ($tracks, $decode) {
@@ -91,7 +105,7 @@ final class teacher_data {
         }
         return ['activity' => $activity, 'cm' => $cm, 'groups' => $groups, 'learning' => $learning,
             'pages' => $pages, 'questions' => $questions, 'person' => $person, 'attempt' => $number,
-            'answers' => $person ? self::complete($universe, $selected) : [],
+            'answers' => $person ? self::complete($number !== $person['latest'] ? $selecteduniverse : $universe, $selected) : [],
             'technical' => has_capability('mod/seledascorm:viewtechnical', $cm->context)];
     }
 

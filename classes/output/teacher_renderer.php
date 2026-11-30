@@ -203,7 +203,7 @@ class teacher_renderer extends \plugin_renderer_base {
                 if (isset($counts[$mapped])) {
                     $counts[$mapped]++;
                 }
-                if ($model['questions'][$key]['accuracy'] !== null) {
+                if (($model['questions'][$key]['accuracy'] ?? null) !== null) {
                     $averages[] = $model['questions'][$key]['accuracy'];
                 }
                 if ($filters['answer'] !== 'all' && $filters['answer'] !== $mapped) {

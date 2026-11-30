@@ -58,11 +58,21 @@ final class teacher_data_test extends \advanced_testcase {
     }
 
     public function test_latest_attempt_answers_and_true_zero_are_preserved(): void {
+        global $DB;
         [$g, $course, $activity, $teacher, $sco] = $this->fixture();
         $student = $g->create_user();
         $g->enrol_user($student->id, $course->id, 'student');
         $this->tracks($activity, $sco, $student, 1, 'b', 'wrong', '0');
         $this->tracks($activity, $sco, $student, 2, 'a', 'correct', '80');
+        $where = ['seledascormid' => $activity->id, 'userid' => $student->id, 'attempt' => 1];
+        $catalogue = json_decode($DB->get_field('seledascorm_scoes_track', 'value',
+            $where + ['element' => timhirt_reporting::SNAPSHOT]), true);
+        $catalogue['q-old'] = $catalogue['q-r1'];
+        $catalogue['q-old']['prompt'] = 'Original question wording';
+        unset($catalogue['q-r1']);
+        $DB->set_field('seledascorm_scoes_track', 'value', json_encode($catalogue),
+            $where + ['element' => timhirt_reporting::SNAPSHOT]);
+        $DB->set_field('seledascorm_scoes_track', 'value', 'q-old', $where + ['element' => 'cmi.interactions_0.id']);
         $this->setUser($teacher);
         [$record, $cm] = reporting_dashboard::activity($activity->cmid);
         $data = teacher_data::load($record, $cm, 0, $student->id);
@@ -73,6 +83,7 @@ final class teacher_data_test extends \advanced_testcase {
         $this->assertSame('4', reset($data['answers'])['response']);
         $old = teacher_data::load($record, $cm, 0, $student->id, 1);
         $this->assertSame('3', reset($old['answers'])['response']);
+        $this->assertSame('Original question wording', reset($old['answers'])['question']);
         $this->assertSame(0.0, $old['person']['attempts'][1]['score']);
         $this->assertNull($data['learning']['learners'][$teacher->id]['percent']);
     }

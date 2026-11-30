@@ -29,6 +29,12 @@ let page;
             const response = await page.goto(url);
             assert.equal(response.status(), 200, screen);
             await page.locator('.mod-seledascorm-report h1').waitFor();
+            await page.waitForFunction(() => window.M?.util?.pending_js?.length === 0);
+            if (screen === 'overview') {
+                await page.locator('.chart-area canvas').first().waitFor();
+                // Capture settled core-chart animations rather than an intermediate frame.
+                await page.waitForTimeout(1200);
+            }
             assert.equal(await page.getByRole('link', {name: 'Technical', exact: true}).count(), 0);
             assert.equal(await page.locator('.errorbox').count(), 0);
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), `${screen} overflow at ${width}`);

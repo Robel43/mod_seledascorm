@@ -80,3 +80,8 @@
 .mod-seledascorm-report .chart-table-data table { width: 100%; max-width: 100%; table-layout: fixed; }
 .mod-seledascorm-report .chart-table-data th,
 .mod-seledascorm-report .chart-table-data td { overflow-wrap: anywhere; }
+
+/* Moodle's chart renderer starts with a fixed-size canvas; keep it inside its grid card. */
+.mod-seledascorm-report .chart-area,
+.mod-seledascorm-report .chart-image { width: 100%; max-width: 100%; }
+.mod-seledascorm-report .chart-area canvas { max-width: 100%; height: auto !important; }

@@ -52,6 +52,13 @@ class teacher_renderer extends \plugin_renderer_base {
         } else {
             $chart = new \core\chart_bar();
             $chart->set_horizontal($horizontal);
+            $axis = $horizontal ? $chart->get_xaxis(0, true) : $chart->get_yaxis(0, true);
+            $axis->set_min(0);
+            if ($horizontal) {
+                $axis->set_max(100);
+            } else {
+                $axis->set_stepsize(1);
+            }
         }
         $series = new \core\chart_series($title, $values);
         $series->set_colors($type === 'pie' ? ['#1F5FBF', '#8DB4F0', '#C9CFD8', '#D9731A'] : ['#1F5FBF']);

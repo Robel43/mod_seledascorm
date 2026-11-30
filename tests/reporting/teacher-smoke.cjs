@@ -16,7 +16,7 @@ let page;
     await page.goto('http://127.0.0.1:8000/login/index.php');
     // Establish a real teacher session using Moodle's login form token and this browser's cookies.
     // Login-form JavaScript is outside the report feature under test.
-    const logintoken = await page.locator('input[name="logintoken"]').inputValue();
+    const logintoken = await page.locator('#login input[name="logintoken"]').inputValue();
     const login = await page.request.post('http://127.0.0.1:8000/login/index.php', {form: {
         username: 'reportteacher', password: 'Teacher-Secret-123!', logintoken,
     }});

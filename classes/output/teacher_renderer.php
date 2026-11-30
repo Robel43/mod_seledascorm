@@ -89,6 +89,7 @@ class teacher_renderer extends \plugin_renderer_base {
         }
         $data['hasgroups'] = !empty($data['groups']);
         $data['peoplefilters'] = in_array($filters['screen'], ['overview', 'learners'], true);
+        $data['filterbar'] = $data['peoplefilters'] || $data['hasgroups'];
         $data['states'] = [];
         foreach (['', 'completed', 'inprogress', 'notstarted', 'needshelp', 'unknown'] as $state) {
             $data['states'][] = ['value' => $state, 'label' => self::text($state ?: 'allstatuses'),

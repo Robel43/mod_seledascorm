@@ -6,7 +6,7 @@
             {{#technical}}<a href="{{technicalurl}}">{{#str}}trtechnical, mod_seledascorm{{/str}}</a>{{/technical}}
         </nav>
     </header>
-    {{^learner}}<form method="get" class="tr-card tr-filters">
+    {{^learner}}{{#filterbar}}<form method="get" class="tr-card tr-filters">
         <input type="hidden" name="id" value="{{cmid}}"><input type="hidden" name="screen" value="{{filters.screen}}">
         {{#hasgroups}}<div><label for="tr-group">{{#str}}trgroup, mod_seledascorm{{/str}}</label><select name="group" id="tr-group" class="custom-select">
             <option value="0">{{#str}}trallgroups, mod_seledascorm{{/str}}</option>{{#groups}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/groups}}
@@ -15,7 +15,7 @@
         <div><label for="tr-state">{{#str}}trstatus, mod_seledascorm{{/str}}</label><select class="custom-select" name="state" id="tr-state">{{#states}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/states}}</select></div>{{/peoplefilters}}
         <button type="submit" class="btn btn-primary">{{#str}}trapply, mod_seledascorm{{/str}}</button>
         <span class="tr-muted" title="{{#str}}trlatesttooltip, mod_seledascorm{{/str}}">{{#str}}trlatestattempt, mod_seledascorm{{/str}}</span>
-    </form>{{/learner}}
+    </form>{{/filterbar}}{{/learner}}
     {{{empty}}}
     {{#overview}}<div class="tr-cards">{{#cards}}<div class="tr-card tr-kpi"><span>{{label}}</span><strong>{{value}}</strong></div>{{/cards}}</div>
         <div class="tr-charts">{{#charts}}<section class="tr-card" aria-label="{{title}}"><h2>{{title}}</h2>{{{html}}}</section>{{/charts}}</div>

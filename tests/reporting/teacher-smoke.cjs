@@ -30,6 +30,7 @@ let page;
             assert.equal(response.status(), 200, screen);
             await page.locator('.mod-seledascorm-report h1').waitFor();
             await page.waitForFunction(() => window.M?.util?.pending_js?.length === 0);
+            assert.equal(await page.locator('#theme_boost-drawers-courseindex').count(), 0, 'Course drawer must not cover reports');
             if (screen === 'overview') {
                 await page.locator('.chart-area canvas').first().waitFor();
                 // Capture settled core-chart animations rather than an intermediate frame.
@@ -49,6 +50,11 @@ let page;
                 await page.getByRole('link', {name: 'Incorrect', exact: true}).click();
                 assert(await page.locator('.tr-page[open]').count(), 'Weakest page expanded');
             }
+            await page.evaluate(() => {
+                document.activeElement?.blur();
+                document.querySelector('#page')?.scrollTo(0, 0);
+                window.scrollTo(0, 0);
+            });
             await page.screenshot({path: `${out}/${screen}-${width}.png`, fullPage: true});
         }
     }

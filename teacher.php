@@ -36,6 +36,7 @@ $context = context_module::instance($id);
 $PAGE->set_url(new moodle_url('/mod/seledascorm/teacher.php', $filters));
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('report');
+$PAGE->set_show_course_index(false);
 $PAGE->set_title(get_string('trteacherreport', 'mod_seledascorm'));
 $PAGE->set_heading($course->fullname);
 $PAGE->requires->css(new moodle_url('/mod/seledascorm/report/teacher.css'));

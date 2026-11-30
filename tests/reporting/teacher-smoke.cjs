@@ -3,12 +3,14 @@
 const {chromium} = require('playwright');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+let browser;
+let page;
 (async () => {
     const fixture = JSON.parse(fs.readFileSync(process.env.SELEDA_REPORT_FIXTURE));
     const out = process.env.SELEDA_REPORT_SCREENSHOT_DIR;
     fs.mkdirSync(out, {recursive: true});
-    const browser = await chromium.launch({headless: true});
-    const page = await browser.newPage({viewport: {width: 1366, height: 1000}});
+    browser = await chromium.launch({headless: true});
+    page = await browser.newPage({viewport: {width: 1366, height: 1000}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://127.0.0.1:8000/login/index.php');
@@ -48,4 +50,13 @@ const assert = require('node:assert/strict');
     assert.deepEqual(errors, [], 'Browser runtime errors');
     await browser.close();
     console.log('PASS: native Moodle teacher tabs, charts, data table fallback, mobile, filters and friendly denial');
-})().catch(error => { console.error(error); process.exitCode = 1; });
+})().catch(async error => {
+    console.error(error);
+    if (page) {
+        const out = process.env.SELEDA_REPORT_SCREENSHOT_DIR;
+        await page.screenshot({path: `${out}/failure.png`, fullPage: true}).catch(() => {});
+        await fs.promises.writeFile(`${out}/failure.html`, await page.content()).catch(() => {});
+    }
+    await browser?.close();
+    process.exitCode = 1;
+});

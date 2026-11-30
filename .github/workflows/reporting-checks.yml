@@ -131,7 +131,7 @@ jobs:
           php tests/reporting/teacher-seed.php
           php -S 127.0.0.1:8000 -t "$RUNNER_TEMP/moodle" > "$RUNNER_TEMP/teacher-server.log" 2>&1 &
           export NODE_PATH="$RUNNER_TEMP/teacher-browser/node_modules"
-          node tests/reporting/teacher-smoke.cjs
+          timeout 180s node tests/reporting/teacher-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -25,6 +25,9 @@ class teacher_renderer extends \plugin_renderer_base {
         if ($ms === null) {
             return '—';
         }
+        if ($ms > 0 && $ms < 60000) {
+            return self::text('underoneminute');
+        }
         $minutes = (int)round($ms / 60000);
         return $minutes < 60 ? self::text('minutes', $minutes) : sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60);
     }
@@ -112,8 +115,6 @@ class teacher_renderer extends \plugin_renderer_base {
         $data['learners'] = $filters['screen'] === 'learners';
         $data['questionsscreen'] = $filters['screen'] === 'questions';
         $data['learner'] = $filters['screen'] === 'learner';
-        $data['summaryurl'] = self::url($filters, ['export' => 'summary']);
-        $data['detailurl'] = self::url($filters, ['export' => 'detail']);
         $data['cards'] = [];
         foreach (['completed', 'inprogress', 'notstarted'] as $state) {
             $data['cards'][] = ['label' => self::text($state), 'value' => $counts[$state]];
@@ -145,6 +146,7 @@ class teacher_renderer extends \plugin_renderer_base {
         $data['questionpaging'] = $this->output->paging_bar(count($data['questions']), $filters['page'], 50,
             new \moodle_url('/mod/seledascorm/teacher.php', $filters));
         $data['questions'] = array_slice($data['questions'], $filters['page'] * 50, 50);
+        $data['hasquestiondata'] = !empty($model['questions']);
         $data['answerstack'] = self::stack($total);
         $data['notracking'] = !$model['questions'] ? $this->state('notracking') : '';
         if ($data['learner']) {
@@ -214,6 +216,7 @@ class teacher_renderer extends \plugin_renderer_base {
             $average = $averages ? array_sum($averages) / count($averages) : null;
             $total = array_sum($counts);
             $data['pagegroups'][] = ['name' => $page->title, 'stack' => self::stack($counts), 'rows' => array_slice($rows, $filters['page'] * 50, 50),
+                'hascounts' => $total > 0,
                 'average' => self::percent($average), 'hasaverage' => $average !== null, 'marker' => $average ?? 0,
                 'paging' => $this->output->paging_bar(count($rows), $filters['page'], 50,
                     new \moodle_url('/mod/seledascorm/teacher.php', $filters)),

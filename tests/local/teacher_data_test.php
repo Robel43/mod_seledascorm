@@ -140,6 +140,11 @@ final class teacher_data_test extends \advanced_testcase {
         $this->assertCount(22, $data['learning']['learners']);
     }
 
+    /**
+     * Legacy external API compatibility classes require process isolation in Moodle 4.5.
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function test_teacher_cannot_use_raw_external_api_for_another_learner(): void {
         global $CFG;
         require_once($CFG->dirroot . '/mod/seledascorm/classes/external.php');

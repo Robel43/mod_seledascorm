@@ -22,7 +22,7 @@
     {{/overview}}
     {{#overview}}{{> mod_seledascorm/teacher_people}}{{/overview}}
     {{#learners}}{{> mod_seledascorm/teacher_people}}{{/learners}}
-    {{#questionsscreen}}<section class="tr-card"><h2>{{#str}}trallanswers, mod_seledascorm{{/str}}</h2>
+    {{#questionsscreen}}{{#hasquestiondata}}<section class="tr-card"><h2>{{#str}}trallanswers, mod_seledascorm{{/str}}</h2>
         {{#answerstack}}<div class="tr-answer-count"><span class="tr-dot tr-{{state}}" aria-hidden="true"></span>{{label}}: {{count}}</div>{{/answerstack}}
         <div class="tr-stack" aria-hidden="true">{{#answerstack}}<span class="tr-segment tr-{{state}}" style="width:{{width}}%"></span>{{/answerstack}}</div>
     </section>
@@ -36,6 +36,6 @@
             <td data-label="{{#str}}trcommonwrong, mod_seledascorm{{/str}}">{{common}} <span class="tr-muted">{{share}}</span></td>
             <td data-label="{{#str}}trtoreview, mod_seledascorm{{/str}}"><a href="{{url}}">{{review}}</a></td></tr>{{/questions}}</tbody></table>
         {{{questionpaging}}}{{{notracking}}}
-    </section>{{/questionsscreen}}
+    </section>{{/hasquestiondata}}{{^hasquestiondata}}{{{notracking}}}{{/hasquestiondata}}{{/questionsscreen}}
     {{#learner}}{{> mod_seledascorm/teacher_learner}}{{/learner}}
 </div>

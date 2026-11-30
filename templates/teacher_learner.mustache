@@ -22,9 +22,9 @@
 <section class="tr-card">
     <h2>{{#str}}trresultsbypage, mod_seledascorm{{/str}}</h2>
     {{#pagegroups}}<div class="tr-page-result"><strong>{{name}}</strong><span>{{status}} · {{time}}</span>
-        <div class="tr-marker-wrap">{{> mod_seledascorm/teacher_stack}}
+        {{#hascounts}}<div class="tr-marker-wrap">{{> mod_seledascorm/teacher_stack}}
             {{#hasaverage}}<span class="tr-marker" style="inset-inline-start:{{marker}}%" aria-hidden="true"></span>{{/hasaverage}}
-        </div><span class="tr-muted">{{#str}}trclassaverage, mod_seledascorm{{/str}}: {{average}}</span>
+        </div>{{/hascounts}}{{^hascounts}}<span class="tr-muted">{{#str}}trnotracking, mod_seledascorm{{/str}}</span>{{/hascounts}}<span class="tr-muted">{{#str}}trclassaverage, mod_seledascorm{{/str}}: {{average}}</span>
     </div>{{/pagegroups}}
 </section>
 <section class="tr-card">

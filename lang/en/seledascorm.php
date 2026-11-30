@@ -1148,3 +1148,5 @@ $string['trcorrectanswer'] = 'Correct answer';
 $string['trresult'] = 'Result';
 $string['transwerfilter'] = 'Filter answers';
 $string['trreportnavigation'] = 'Report sections';
+
+$string['trunderoneminute'] = 'Less than 1 min';

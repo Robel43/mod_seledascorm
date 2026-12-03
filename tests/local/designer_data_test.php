@@ -120,6 +120,22 @@ final class designer_data_test extends \advanced_testcase {
         $this->assertSame(1, $model['flow'][0]['reached']);
     }
 
+    public function test_saved_third_try_is_not_relabelled_as_a_first_try(): void {
+        $records = array_values(array_filter($this->records(), function($r) {
+            return strpos($r->element, 'cmi.interactions_0.') !== 0;
+        }));
+        foreach ($records as $record) {
+            if ($record->element === 'cmi.interactions_1.id') {
+                $record->value = 'q-r1-a3';
+            }
+        }
+        $model = designer_data::project($records, $this->pages(), [], [72 => 'ABCDE'], false);
+        $q = reset($model['questions']);
+        $this->assertSame(3, $q['rows'][0]['try']);
+        $this->assertNull($q['first']);
+        $this->assertSame(100.0, $q['retry']);
+    }
+
     public function test_neutral_writing_does_not_become_incorrect(): void {
         $record = (object)['userid' => 72, 'attempt' => 1, 'scoid' => 1, 'element' => seleda_usage::PREFIX . 'x',
             'value' => json_encode(['v' => 1, 'id' => 'writing', 'title' => 'Writing', 'type' => 'text',

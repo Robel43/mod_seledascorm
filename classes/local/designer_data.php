@@ -154,6 +154,7 @@ final class designer_data {
                     'page' => $pages[$row['scoid']]->title, 'type' => $row['type'], 'response' => $row['response'],
                     'expected' => $row['correct'], 'credit' => $row['graded'] ? $row['credit'] : null,
                     'ms' => $latencies[$row['scoid']][$row['index']] ?? null,
+                    'try' => $row['activityAttempt'] ?: null,
                     'options' => array_values(array_filter($definition['options'] ?? [], 'is_string'))];
             }
             $blocks = [];
@@ -186,9 +187,10 @@ final class designer_data {
             }
             foreach ($answers as $key => &$rows) {
                 foreach ($rows as $i => &$row) {
-                    $row['try'] = $i + 1;
+                    $row['try'] = $row['try'] ?? $i + 1;
                 }
                 unset($row);
+                usort($rows, function($a, $b) { return $a['try'] <=> $b['try']; });
             }
             unset($rows);
             $latest[$code] = ['answers' => $answers, 'reach' => $reach, 'blocks' => $blocks];
@@ -249,6 +251,7 @@ final class designer_data {
             }
         }
         foreach ($questions as &$q) {
+            usort($q['rows'], function($a, $b) { return [$a['learner'], $a['try']] <=> [$b['learner'], $b['try']]; });
             $graded = count($q['firstcredits']);
             $denominator = count($latest) - $q['unassessed'];
             $q['accuracy'] = $q['assessable'] && $denominator ? 100.0 * $q['correct'] / $denominator : null;
@@ -293,8 +296,11 @@ final class designer_data {
             return [$a['time'] === null, $a['time'], $a['learner'], $a['attempt']] <=>
                 [$b['time'] === null, $b['time'], $b['learner'], $b['attempt']];
         });
+        usort($raw, function($a, $b) { return [$a['learner'], $a['attempt']] <=> [$b['learner'], $b['attempt']]; });
+        $publiccodes = array_values($codes);
+        sort($publiccodes);
         return ['questions' => $questions, 'flow' => $flow, 'blocks' => array_values($blocktimes),
             'attempts' => $attempts, 'events' => $events, 'raw' => $raw, 'participants' => count($latest),
-            'codes' => array_values($codes)];
+            'codes' => $publiccodes];
     }
 }

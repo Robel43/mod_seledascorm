@@ -19,6 +19,8 @@ allow two open PRs with the same head and base. Neither protected branch is upda
 
 - All metrics use the latest recorded Moodle attempt per tracked learner. First try and retry history are within
   that Moodle attempt; native `-aN` interaction ids and custom checked-answer events retain separate submissions.
+  Saved native try numbers are retained even when earlier submissions are absent; a stored third try is not treated
+  as a first try. Public answer tables and summary exports are ordered by code, not by account id.
   A runtime that overwrites an interaction cannot supply historical tries that were never saved.
 - Question list averages weight each question equally. Correct percentage includes known unanswered questions;
   neutral unassessed writing is excluded. Partial credit is not counted as fully correct. No gradebook writes.

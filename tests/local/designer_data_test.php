@@ -258,7 +258,8 @@ final class designer_data_test extends \advanced_testcase {
         $dom = new \DOMDocument();
         @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
         $xpath = new \DOMXPath($dom);
-        $selected = $xpath->query('//aside//a[@aria-current="page"]');
+        // The question menu's pager also marks its current page. Count question links only.
+        $selected = $xpath->query('//aside/a[@aria-current="page"]');
         $this->assertSame(1, $selected->length);
         $this->assertStringContainsString('Question 54', $selected->item(0)->textContent);
         $this->assertSame(11, $xpath->query('//table[contains(@class,"tr-table")]/tbody/tr')->length);

@@ -21,6 +21,10 @@ let page;
         username: 'reportteacher', password: 'Teacher-Secret-123!', logintoken,
     }});
     assert(!new URL(login.url()).pathname.includes('/login/'), 'Moodle rejected the CI teacher session');
+    await page.goto('http://127.0.0.1:8000/');
+    assert.equal(await page.locator('.mod-seledascorm-report').count(), 0, 'Home remains unchanged');
+    await page.locator('.primary-navigation a[href*="/mod/seledascorm/dashboard.php"]').click();
+    await page.waitForURL('**/mod/seledascorm/dashboard.php');
     for (const width of [1366, 390]) {
         await page.setViewportSize({width, height: 1000});
         for (const screen of ['overview', 'learners', 'questions', 'learner']) {

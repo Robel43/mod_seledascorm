@@ -21,6 +21,12 @@ let page;
         }});
     }
     await login('reportdesigner');
+    await page.goto('http://127.0.0.1:8000/');
+    assert.equal(await page.locator('.mod-seledascorm-report').count(), 0, 'Home remains unchanged');
+    await page.locator('.primary-navigation a[href*="/mod/seledascorm/dashboard.php"]').click();
+    await page.waitForURL('**/mod/seledascorm/dashboard.php');
+    await page.locator(`a[href*="/mod/seledascorm/designer.php?id=${fixture.id}"]`).click();
+    await page.waitForURL('**/mod/seledascorm/designer.php?id=*');
     for (const width of [1366, 390]) {
         await page.setViewportSize({width, height: 1000});
         for (const screen of ['questions', 'detail', 'flow']) {

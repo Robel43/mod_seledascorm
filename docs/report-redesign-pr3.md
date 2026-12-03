@@ -80,3 +80,13 @@ checks charts and keyboard data tables, denies cross-role/filter/CSV tampering, 
 PRs 1–3 remain separate commit sets in the same existing PR because only `feature/report-redesign` was authorised.
 Neither protected branch is merged or modified. No player, tracking, gradebook, subscriber-result, protected-folder
 or non-English-language changes are included. This is Seleda-specific reporting, not a shared editor/twin-plugin fix.
+
+## Shared reports entry point
+
+The existing `/mod/seledascorm/dashboard.php` remains the single primary-navigation link, named Seleda reports.
+School/management audiences enter their permission-scoped summary from there; teachers keep the existing course/activity
+selection, and designer-only audiences receive a permission-filtered activity catalogue. Underlying report URLs and
+exports remain available and retain their independent access checks. Report pages mark Seleda reports active instead
+of Home. No front-page, Moodle Dashboard, login landing setting or core navigation is changed.
+The upstream mod_exeweb issue search has no Seleda reporting match and its source has neither this dashboard.php nor
+the Seleda hook_callbacks.php; this correction is specific to Seleda's added report navigation.

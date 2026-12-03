@@ -16,16 +16,16 @@ final class reporting_dashboard {
         return self::$roles[$key];
     }
     /** Discover permitted module contexts without requiring a course page. */
-    private static function capability_scope(): array {
+    private static function capability_scope(string $capability = 'mod/seledascorm:viewreport'): array {
         global $USER;
         if (is_siteadmin()) {
             return ['1 = 1', []];
         }
-        return \core\access\get_user_capability_course_helper::get_sql($USER->id, 'mod/seledascorm:viewreport');
+        return \core\access\get_user_capability_course_helper::get_sql($USER->id, $capability);
     }
 
     /** Whether the main navigation should offer the dashboard. */
-    public static function can_open(): bool {
+    public static function can_open(string $capability = 'mod/seledascorm:viewreport'): bool {
         global $DB;
         if (!isloggedin() || isguestuser()) {
             return false;
@@ -33,7 +33,7 @@ final class reporting_dashboard {
         if (is_siteadmin()) {
             return true;
         }
-        [$scope, $params] = self::capability_scope();
+        [$scope, $params] = self::capability_scope($capability);
         if ($scope === false) {
             return false;
         }
@@ -52,9 +52,10 @@ final class reporting_dashboard {
     }
 
     /** Searchable, permission-filtered catalogue; no hidden activity names leak. */
-    public static function catalogue(string $search = '', int $page = 0, int $size = 30, int $courseid = 0): array {
+    public static function catalogue(string $search = '', int $page = 0, int $size = 30, int $courseid = 0,
+            string $capability = 'mod/seledascorm:viewreport'): array {
         global $DB;
-        [$scope, $params] = self::capability_scope();
+        [$scope, $params] = self::capability_scope($capability);
         if ($scope === false) {
             return ['items' => [], 'more' => false];
         }
@@ -82,7 +83,7 @@ final class reporting_dashboard {
                     continue;
                 }
                 $cm = get_fast_modinfo($course)->get_cm($record->id);
-                if (!$cm->uservisible || !has_capability('mod/seledascorm:viewreport', $cm->context)) {
+                if (!$cm->uservisible || !has_capability($capability, $cm->context)) {
                     continue;
                 }
                 if ($skip-- > 0) {

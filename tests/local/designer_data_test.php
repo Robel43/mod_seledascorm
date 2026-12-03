@@ -50,6 +50,19 @@ final class designer_data_test extends \advanced_testcase {
         return $out;
     }
 
+    public function test_shared_entry_discovers_only_permitted_designer_activities(): void {
+        [$g, $activity, $cm, $sco, $designer] = $this->fixture();
+        $othercourse = $g->create_course();
+        $g->create_module('seledascorm', ['course' => $othercourse->id]);
+        $this->setUser($designer);
+        $this->assertFalse(reporting_dashboard::can_open());
+        $this->assertTrue(reporting_dashboard::can_open('mod/seledascorm:viewdesignanalytics'));
+        $this->assertSame([], reporting_dashboard::catalogue()['items']);
+        $items = reporting_dashboard::catalogue('', 0, 30, 0, 'mod/seledascorm:viewdesignanalytics')['items'];
+        $this->assertSame([(int)$activity->cmid], array_map('intval', array_column($items, 'id')));
+        $this->assertFalse(has_capability('mod/seledascorm:viewreport', $cm->context));
+    }
+
     private function pages(): array {
         return [1 => (object)['title' => 'Page one', 'seledascormtype' => 'sco', 'launch' => 'index.html']];
     }

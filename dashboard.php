@@ -16,6 +16,43 @@ require_login();
 if (isguestuser()) {
     throw new required_capability_exception(context_system::instance(), 'mod/seledascorm:viewreport', 'nopermissions', '');
 }
+// One dedicated reports entry point. Audience gates never grant additional access.
+if (!optional_param('id', 0, PARAM_INT) && optional_param('view', '', PARAM_ALPHA) === '') {
+    if (\mod_seledascorm\local\summary_access::can_open()) {
+        redirect(new moodle_url('/mod/seledascorm/analytics.php'));
+    }
+    if (!service::can_open() && service::can_open('mod/seledascorm:viewdesignanalytics')) {
+        $catalogue = service::catalogue('', max(0, optional_param('catalogpage', 0, PARAM_INT)), 30, 0,
+            'mod/seledascorm:viewdesignanalytics');
+        $PAGE->set_context(context_system::instance());
+        $PAGE->set_url(new moodle_url('/mod/seledascorm/dashboard.php'));
+        $PAGE->set_pagelayout('report');
+        $PAGE->set_title(get_string('dashboardtitle', 'mod_seledascorm'));
+        $PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
+        $PAGE->set_cacheable(false);
+        header('Cache-Control: private, no-store');
+        navigation_node::override_active_url(new moodle_url('/mod/seledascorm/dashboard.php'));
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading(get_string('drreport', 'mod_seledascorm'));
+        echo html_writer::start_tag('ul');
+        foreach ($catalogue['items'] as $item) {
+            echo html_writer::tag('li', html_writer::link(new moodle_url('/mod/seledascorm/designer.php', ['id' => $item->id]),
+                format_string($item->coursename) . ' — ' . format_string($item->name)));
+        }
+        echo html_writer::end_tag('ul');
+        $catalogpage = max(0, optional_param('catalogpage', 0, PARAM_INT));
+        if ($catalogpage) {
+            echo html_writer::link(new moodle_url('/mod/seledascorm/dashboard.php', ['catalogpage' => $catalogpage - 1]),
+                get_string('previous'));
+        }
+        if ($catalogue['more']) {
+            echo html_writer::link(new moodle_url('/mod/seledascorm/dashboard.php', ['catalogpage' => $catalogpage + 1]),
+                get_string('next'));
+        }
+        echo $OUTPUT->footer();
+        exit;
+    }
+}
 $filters = [
     'measure' => optional_param('measure', 'time', PARAM_ALPHA),
     'role' => optional_param('role', 'all', PARAM_ALPHA),
@@ -149,6 +186,7 @@ foreach (service::catalogue('', 0, PHP_INT_MAX)['items'] as $item) { $model['cou
 $PAGE->set_url(new moodle_url('/mod/seledascorm/dashboard.php', $model['filters']));
 $PAGE->set_context(context_system::instance());
 $PAGE->set_pagelayout('report');
+navigation_node::override_active_url(new moodle_url('/mod/seledascorm/dashboard.php'));
 $PAGE->set_title(get_string('dashboardtitle', 'mod_seledascorm'));
 $PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
 $PAGE->requires->css(\mod_seledascorm\local\presentation_assets::css('dashboard.css'));

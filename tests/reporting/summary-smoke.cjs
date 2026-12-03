@@ -20,6 +20,14 @@ let page;
     }
     for (const role of ['school', 'management']) {
         await login('summary' + role);
+        await page.goto(base + '/');
+        assert.equal(await page.locator('.mod-seledascorm-report').count(), 0, 'Home must remain unchanged');
+        const reportslink = page.locator('.primary-navigation a[href*="/mod/seledascorm/dashboard.php"]');
+        assert.equal(await reportslink.count(), 1, 'One shared reports entry');
+        assert.equal((await reportslink.innerText()).trim(), 'Seleda reports');
+        assert.equal(await page.locator('.primary-navigation a[href*="/mod/seledascorm/analytics.php"]').count(), 0);
+        await reportslink.click();
+        await page.waitForURL('**/mod/seledascorm/analytics.php');
         for (const width of [1366, 390]) {
             await page.setViewportSize({width, height: 1000});
             for (const tab of role === 'school' ? ['overview', 'courses', 'followup'] : ['overview', 'courses']) {
@@ -28,7 +36,10 @@ let page;
                 const report = page.locator('.mod-seledascorm-report');
                 await report.locator('h1').waitFor();
                 // Boost primary navigation uses role=menuitem and is collapsed on phones.
-                assert(await page.locator('.primary-navigation a[href*="/mod/seledascorm/analytics.php"]').count());
+                assert.equal(await page.locator('.primary-navigation a[href*="/mod/seledascorm/dashboard.php"]').count(), 1);
+                assert.equal(await page.locator('.primary-navigation a[href*="/mod/seledascorm/analytics.php"]').count(), 0);
+                assert(await page.locator('.primary-navigation a[href*="/mod/seledascorm/dashboard.php"]').evaluate(
+                    e => e.classList.contains('active') || !!e.closest('.active')), 'Reports must be active, not Home');
                 if (role === 'management') {
                     assert(!/CONFIDENTIAL|Hana Example|Dawit Example|Selam Example|userid=|learner=/.test(await report.innerHTML()));
                     assert.equal(await report.getByRole('link', {name: 'Not started', exact: true}).count(), 0);

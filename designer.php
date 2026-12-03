@@ -24,6 +24,7 @@ $PAGE->set_url(new moodle_url('/mod/seledascorm/designer.php', ['id' => $id, 'sc
     'question' => $question, 'page' => $page, 'questionpage' => $questionpage]));
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('report');
+navigation_node::override_active_url(new moodle_url('/mod/seledascorm/dashboard.php'));
 $PAGE->set_show_course_index(false);
 $PAGE->set_title(get_string('drreport', 'mod_seledascorm'));
 $PAGE->set_heading($course->fullname);

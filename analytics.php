@@ -20,8 +20,9 @@ if (!in_array($tab, ['overview', 'courses', 'schools', 'followup'], true) ||
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url(new moodle_url('/mod/seledascorm/analytics.php', compact('mode', 'tab', 'company', 'course', 'period', 'page')));
 $PAGE->set_pagelayout('report');
-$PAGE->set_title(get_string('srtitle', 'mod_seledascorm'));
-$PAGE->set_heading(get_string('srtitle', 'mod_seledascorm'));
+$PAGE->set_title(get_string('dashboardtitle', 'mod_seledascorm'));
+$PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
+navigation_node::override_active_url(new moodle_url('/mod/seledascorm/dashboard.php'));
 $PAGE->requires->css(new moodle_url('/mod/seledascorm/report/teacher.css'));
 $PAGE->set_cacheable(false);
 header('Cache-Control: private, no-store');

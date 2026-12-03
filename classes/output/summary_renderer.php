@@ -25,6 +25,10 @@ class summary_renderer extends \plugin_renderer_base {
         $chart->set_title($title);
         $chart->set_labels($labels);
         $series = new \core\chart_series($title, $values);
+        // Core's HTML fallback reads series labels; preserve missing data as an em dash.
+        $series->set_labels(array_map(function($v) use ($line) {
+            return $v === null ? '—' : format_float($v, $line ? 0 : 1) . ($line ? '' : '%');
+        }, $values));
         $series->set_colors(['#1F5FBF']);
         $chart->add_series($series);
         return ['title' => $title, 'html' => $this->output->render($chart)];

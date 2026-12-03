@@ -54,9 +54,14 @@ let page;
                     await report.getByRole('button', {name: /show chart data/i}).first().focus();
                     await page.keyboard.press('Enter');
                     assert(await report.locator('.chart-table-data').first().isVisible());
+                    assert.match(await report.locator('.chart-table-data').first().innerText(), /—/, 'Missing history stays missing');
                 }
                 assert.equal(await page.locator('.errorbox').count(), 0);
-                assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+                const overflow = await page.evaluate(() => ({width: document.documentElement.scrollWidth,
+                    viewport: innerWidth, elements: [...document.querySelectorAll('.mod-seledascorm-report *')]
+                        .filter(e => e.getBoundingClientRect().right > innerWidth + 2)
+                        .slice(0, 5).map(e => e.tagName + '.' + e.className)}));
+                assert(overflow.width <= overflow.viewport + 2, `${role}/${tab}/${width}: ${JSON.stringify(overflow)}`);
                 await page.evaluate(() => {document.activeElement?.blur(); document.querySelector('#page')?.scrollTo(0, 0); scrollTo(0, 0);});
                 await page.screenshot({path: `${out}/summary-${role}-${tab}-${width}.png`, fullPage: true});
             }

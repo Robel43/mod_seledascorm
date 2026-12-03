@@ -26,6 +26,8 @@ It does not replace teacher/designer routes. No roles or capability grants are c
 Source: `iomad/iomad`, `IOMAD_405_STABLE`, commit `251a02dabd8e32bb94d6b2817c5888946f1c4bc8`.
 Used: `iomad::get_my_companyid($context, false)`, `core\\context\\company::instance($id)` and
 `(new company($id))->get_menu_courses(false, false, false, false)`.
+Company-context gates use `iomad::require_capability` and `iomad::has_capability` with the verified company id,
+including IOMAD's company-role restrictions rather than only Moodle's generic permission result.
 The menu excludes shared/non-company/default entries; `{company_course}` ownership is also independently verified.
 `company::by_userid` was verified but is not trusted as an authorisation gate because it accepts session selection.
 IOMAD is detected with `core_component::get_plugin_directory`; missing IOMAD tables fail closed, not open to Moodle scope.

@@ -109,7 +109,9 @@ class summary_renderer extends \plugin_renderer_base {
         if ($filters['tab'] === 'schools') {
             $rows = [];
             foreach ($model['companies'] as $company) {
-                $rows[] = [$company['name'] ?: self::text('unassigned'), $company['small'] ? self::text('under', $model['minimum']) :
+                $rows[] = [['text' => $company['name'] ?: self::text('unassigned'), 'url' => $company['id'] ?
+                    self::url($filters, ['tab' => 'courses', 'company' => $company['id'], 'course' => 0, 'page' => 0]) : ''],
+                    $company['small'] ? self::text('under', $model['minimum']) :
                     $company['participants'], teacher_renderer::percent($company['completion']), teacher_renderer::percent($company['average'])];
             }
             $data['tables'][] = $this->table(self::text('schools'), ['school', 'participants', 'completion', 'score'], $rows, $filters);
@@ -131,9 +133,10 @@ class summary_renderer extends \plugin_renderer_base {
                     }
                 }
                 $data['progress'][] = ['name' => $row['name'], 'small' => $row['small'], 'stack' => $stack,
+                    'companyname' => $row['companyname'],
                     'suppressed' => self::text('under', $model['minimum']), 'score' => teacher_renderer::percent($row['average']),
                     'completion' => teacher_renderer::percent($row['completion']), 'url' => self::url($filters,
-                        ['tab' => 'courses', 'course' => $row['id'], 'page' => 0])];
+                        ['tab' => 'courses', 'company' => $row['company'], 'course' => $row['id'], 'page' => 0])];
             }
             $data['progresstitle'] = self::text($management && $filters['tab'] === 'overview' ? 'lowest' : 'courseprogress');
             $data['progresspaging'] = $filters['tab'] === 'courses' ? $this->output->paging_bar(count($rows), $filters['page'], 50,

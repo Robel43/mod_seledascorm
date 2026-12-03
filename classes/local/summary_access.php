@@ -54,13 +54,13 @@ final class summary_access {
                 throw new \moodle_exception('nopermissiontoshow');
             }
             $context = \core\context\company::instance($selected);
-            require_capability('mod/seledascorm:viewsummary', $context);
+            \iomad::require_capability('mod/seledascorm:viewsummary', $context, $selected);
             $tenant = $DB->get_record('company', ['id' => $selected, 'suspended' => 0], 'id,name', MUST_EXIST);
             // Explicitly disable shared, non-company and default menu entries. Verify ownership again below.
             $courses = array_keys((new \company($selected))->get_menu_courses(false, false, false, false));
             return ['mode' => $mode, 'iomad' => true, 'company' => $selected, 'companyname' => $tenant->name,
                 'courseids' => array_map('intval', $courses), 'followup' =>
-                    has_capability('mod/seledascorm:viewfollowup', $context), 'admin' => is_siteadmin()];
+                    \iomad::has_capability('mod/seledascorm:viewfollowup', $context, $selected), 'admin' => is_siteadmin()];
         }
         if ($mode === 'school' && $management && !is_siteadmin()) {
             // A management role does not acquire named follow-up by changing a URL parameter.

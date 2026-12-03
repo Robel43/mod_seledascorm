@@ -41,7 +41,11 @@ let page;
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), `${screen} overflow ${width}`);
             if (screen === 'detail') {
                 assert.match(await report.innerText(), /Learner [A-F0-9]{5,6}/);
+                await report.locator('.chart-area canvas').first().waitFor();
                 assert(await report.locator('.chart-area canvas').count() >= 1);
+            }
+            if (screen === 'flow') {
+                await report.locator('.chart-area canvas').first().waitFor();
             }
             if (await report.locator('.chart-area canvas').count()) {
                 await page.waitForTimeout(1200);

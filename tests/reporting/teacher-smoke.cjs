@@ -38,6 +38,27 @@ let page;
                 const heights = await page.locator('.chart-area canvas').evaluateAll(canvases =>
                     canvases.map(canvas => canvas.getBoundingClientRect().height));
                 assert(heights.every(height => height >= 240), 'Charts must retain a readable height at every viewport');
+                const painted = await page.evaluate(() => new Promise(resolve => {
+                    require(['core/chartjs'], Chart => {
+                        const charts = Object.values(Chart.instances);
+                        const visibleData = charts.map(chart => chart.getDatasetMeta(0).data.some(element => {
+                            if (typeof element.endAngle === 'number') {
+                                return Math.abs(element.endAngle - element.startAngle) > 0.01;
+                            }
+                            return chart.options.indexAxis === 'y' ? element.width > 1 : element.height > 1;
+                        }));
+                        // Full-page screenshots resize the viewport. Keep that resize from
+                        // restarting Chart.js animations at an empty initial frame.
+                        for (const chart of charts) {
+                            chart.stop();
+                            chart.options.animation = false;
+                            chart.update('none');
+                        }
+                        resolve(visibleData);
+                    });
+                }));
+                assert.equal(painted.length, 3, 'All three core charts must be built');
+                assert(painted.every(Boolean), 'Chart data must be visibly rendered before capture');
             }
             assert.equal(await page.getByRole('link', {name: 'Technical', exact: true}).count(), 0);
             assert.equal(await page.locator('.errorbox').count(), 0);

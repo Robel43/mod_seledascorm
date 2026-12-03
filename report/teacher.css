@@ -101,20 +101,11 @@
 .mod-seledascorm-report .sr-inprogress { background: #8db4f0; }
 .mod-seledascorm-report .sr-notstarted { background: #c9cfd8; }
 .mod-seledascorm-report .sr-unknown { background: #d9731a; }
-.mod-seledascorm-report .chart-table-data { min-width: 0; max-width: 100%; }
-.mod-seledascorm-report .chart-table-data table { min-width: 0 !important; width: 100% !important; table-layout: fixed; }
-.mod-seledascorm-report .chart-table-data caption,
-.mod-seledascorm-report .chart-table-data h3 { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
-.mod-seledascorm-report .chart-table-data th,
-.mod-seledascorm-report .chart-table-data td { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: .5rem; }
-@media (max-width: 599px) {
-    /* Boost's chart-caption minimum width must not force the page beyond the viewport. */
-    .mod-seledascorm-report .chart-table-data table,
-    .mod-seledascorm-report .chart-table-data tbody { display: block !important; width: 100% !important; max-width: 100% !important; }
-    .mod-seledascorm-report .chart-table-data caption { display: block !important; white-space: normal !important; overflow-wrap: anywhere; }
-    .mod-seledascorm-report .chart-table-data tr { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
-    .mod-seledascorm-report .chart-table-data th,
-    .mod-seledascorm-report .chart-table-data td { display: block; min-width: 0 !important; white-space: normal !important; overflow-wrap: anywhere; }
+/* Override Boost's more-specific nowrap rule while preserving native table semantics. */
+.mod-seledascorm-report .chart-area .chart-table .chart-output-htmltable caption {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
 }
 @media (max-width: 850px) {
     .mod-seledascorm-report .dr-detail { grid-template-columns: 1fr; }

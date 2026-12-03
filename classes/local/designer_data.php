@@ -68,13 +68,28 @@ final class designer_data {
         return null;
     }
 
+    /** Exported metadata provides question coverage even before an answer exists. */
+    private static function universe(array $catalogues, array $pages): array {
+        $out = teacher_data::universe($catalogues, $pages);
+        foreach ($catalogues as $sco => $catalogue) {
+            foreach ($catalogue as $id => $definition) {
+                $key = hash('sha256', $sco . ':native:' . $id);
+                if (isset($out[$key])) {
+                    $out[$key]['type'] = $definition['type'] ?? 'performance';
+                    $out[$key]['options'] = array_values(array_filter($definition['options'] ?? [], 'is_string'));
+                }
+            }
+        }
+        return $out;
+    }
+
     /** Project one ordered attempt at a time; no names, user ids, sessions or raw JSON in returned data. */
     public static function project(iterable $records, array $pages, array $catalogues, array $codes, bool $technical): array {
         $latest = [];
         $attempts = [];
         $events = [];
         $raw = [];
-        $universe = teacher_data::universe($catalogues, $pages);
+        $universe = self::universe($catalogues, $pages);
         $consume = function(array $batch) use (&$latest, &$attempts, &$events, &$raw, &$universe,
                 $pages, $catalogues, $codes, $technical) {
             if (!$batch || !isset($codes[(int)$batch[0]->userid])) {
@@ -122,7 +137,7 @@ final class designer_data {
                         'element' => $track->element, 'value' => $valid ? $track->value : '—'];
                 }
             }
-            $universe = teacher_data::universe($definitions, $pages) + $universe;
+            $universe = self::universe($definitions, $pages) + $universe;
             foreach (timhirt_reporting::rows($batch, $catalogues) as $row) {
                 if (!$row['resolved'] || !isset($pages[$row['scoid']])) {
                     continue;
@@ -139,7 +154,7 @@ final class designer_data {
                     'page' => $pages[$row['scoid']]->title, 'type' => $row['type'], 'response' => $row['response'],
                     'expected' => $row['correct'], 'credit' => $row['graded'] ? $row['credit'] : null,
                     'ms' => $latencies[$row['scoid']][$row['index']] ?? null,
-                    'options' => array_values($definition['options'] ?? [])];
+                    'options' => array_values(array_filter($definition['options'] ?? [], 'is_string'))];
             }
             $blocks = [];
             foreach (seleda_usage::summary($batch)['blocks'] as $block) {
@@ -196,7 +211,8 @@ final class designer_data {
         $questions = [];
         foreach ($universe as $key => $definition) {
             $questions[$key] = ['key' => $key, 'question' => $definition['question'], 'page' => $definition['page'],
-                'type' => '—', 'rows' => [], 'options' => [], 'correct' => 0, 'submitted' => 0,
+                'type' => $definition['type'] ?? 'performance', 'rows' => [], 'options' => $definition['options'] ?? [],
+                'correct' => 0, 'submitted' => 0,
                 'firstcredits' => [], 'retrycredits' => [], 'times' => [], 'split' => [],
                 'assessable' => !empty($definition['assessable']), 'unassessed' => 0];
         }
@@ -217,8 +233,9 @@ final class designer_data {
                 $q['correct'] += (int)($last['credit'] === 1 || $last['credit'] === 1.0);
                 $response = $last['response'];
                 $q['split'][$response]['count'] = ($q['split'][$response]['count'] ?? 0) + 1;
-                $q['split'][$response]['correct'] = $last['credit'] === 1 || $last['credit'] === 1.0;
-                $q['split'][$response]['assessed'] = $last['credit'] !== null;
+                $q['split'][$response]['correct'] = !empty($q['split'][$response]['correct']) || $last['credit'] == 1;
+                $q['split'][$response]['wrong'] = ($q['split'][$response]['wrong'] ?? 0) +
+                    (int)($last['credit'] !== null && $last['credit'] < 1);
                 foreach ($rows as $row) {
                     $q['rows'][] = $row;
                     if ($row['credit'] !== null) {
@@ -240,8 +257,7 @@ final class designer_data {
                 count($q['retrycredits']) : null;
             $q['ms'] = $q['times'] ? array_sum($q['times']) / count($q['times']) : null;
             $q['skipped'] = $latest ? 100 * (count($latest) - $q['submitted']) / count($latest) : null;
-            $wrong = array_filter($q['split'], function($s) { return !$s['correct'] && $s['assessed']; });
-            $q['wrongmax'] = $wrong ? max(array_column($wrong, 'count')) : 0;
+            $q['wrongmax'] = $q['split'] ? max(array_column($q['split'], 'wrong')) : 0;
             $q['flags'] = designer_rules::flags($q);
             unset($q['times'], $q['firstcredits'], $q['retrycredits']);
         }
@@ -273,6 +289,10 @@ final class designer_data {
         }
         unset($block);
         ksort($attempts);
+        usort($events, function($a, $b) {
+            return [$a['time'] === null, $a['time'], $a['learner'], $a['attempt']] <=>
+                [$b['time'] === null, $b['time'], $b['learner'], $b['attempt']];
+        });
         return ['questions' => $questions, 'flow' => $flow, 'blocks' => array_values($blocktimes),
             'attempts' => $attempts, 'events' => $events, 'raw' => $raw, 'participants' => count($latest),
             'codes' => array_values($codes)];

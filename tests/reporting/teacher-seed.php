@@ -64,9 +64,8 @@ $g->enrol_user($teacher->id, $course->id, 'editingteacher');
 $designrole = $g->create_role(['shortname' => 'visualdesigner']);
 $technicalrole = $g->create_role(['shortname' => 'visualtechnical']);
 foreach ([$designrole, $technicalrole] as $role) {
-    foreach (['view', 'viewdesignanalytics'] as $cap) {
-        assign_capability('mod/seledascorm:' . $cap, CAP_ALLOW, $role, context_course::instance($course->id)->id);
-    }
+    assign_capability('mod/seledascorm:viewdesignanalytics', CAP_ALLOW, $role, context_course::instance($course->id)->id);
+    assign_capability('moodle/course:view', CAP_ALLOW, $role, context_course::instance($course->id)->id);
 }
 assign_capability('mod/seledascorm:viewtechnical', CAP_ALLOW, $technicalrole, context_course::instance($course->id)->id);
 foreach (['reportdesigner' => $designrole, 'reporttechnical' => $technicalrole] as $username => $role) {

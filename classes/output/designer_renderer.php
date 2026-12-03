@@ -114,7 +114,7 @@ class designer_renderer extends \plugin_renderer_base {
                     $split[$option] = ['count' => 0, 'correct' => false];
                 }
                 $split = array_replace($split, $q['split']);
-                $expected = array_unique(array_column($q['rows'], 'expected'));
+                $expected = array_filter(array_unique(array_column($q['rows'], 'expected')), function($value) { return $value !== ''; });
                 foreach ($split as $answer => &$count) {
                     $count['correct'] = $count['correct'] || in_array((string)$answer, $expected, true);
                 }

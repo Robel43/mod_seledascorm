@@ -23,7 +23,7 @@ final class designer_data_test extends \advanced_testcase {
         $context = \context_module::instance($activity->cmid);
         $role = $g->create_role();
         assign_capability('mod/seledascorm:viewdesignanalytics', CAP_ALLOW, $role, $context->id);
-        assign_capability('mod/seledascorm:view', CAP_ALLOW, $role, $context->id);
+        assign_capability('moodle/course:view', CAP_ALLOW, $role, \context_course::instance($course->id)->id);
         $designer = $g->create_user();
         $g->enrol_user($designer->id, $course->id, $role);
         $sco = $DB->get_record('seledascorm_scoes', ['seledascorm' => $activity->id, 'seledascormtype' => 'sco'], '*', IGNORE_MULTIPLE);
@@ -152,6 +152,38 @@ final class designer_data_test extends \advanced_testcase {
         $this->setUser($teacher);
         $this->expectException(\required_capability_exception::class);
         designer_data::load($activity, $cm);
+    }
+
+    public function test_technical_grant_does_not_grant_named_reports_or_other_activities(): void {
+        [$g, $activity, $cm, $sco, $designer, $role, $course] = $this->fixture();
+        assign_capability('mod/seledascorm:viewtechnical', CAP_ALLOW, $role, $cm->context->id);
+        $other = $g->create_module('seledascorm', ['course' => $course->id]);
+        $othercm = get_fast_modinfo($course)->get_cm($other->cmid);
+        $this->setUser($designer);
+        $this->assertFalse(has_capability('mod/seledascorm:viewreport', $cm->context));
+        $this->assertSame(0, designer_data::load($activity, $cm, true)['participants']);
+        $this->expectException(\required_capability_exception::class);
+        designer_data::load($other, $othercm);
+    }
+
+    public function test_unanswered_and_not_attempted_reach_remain_distinct(): void {
+        $records = $this->records();
+        $metadata = json_decode($records[0]->value, true);
+        $metadata['unanswered-r1'] = $metadata['q-r1'];
+        $metadata['unanswered-r1']['prompt'] = 'Never answered';
+        $records[0]->value = json_encode($metadata);
+        $pages = $this->pages();
+        $pages[2] = (object)['title' => 'Page two'];
+        $records[] = (object)['userid' => 72, 'attempt' => 1, 'scoid' => 2,
+            'element' => 'cmi.core.lesson_status', 'value' => 'not attempted'];
+        $model = designer_data::project($records, $pages, [], [72 => 'ABCDE'], false);
+        $q = array_values(array_filter($model['questions'], function($q) { return $q['question'] === 'Never answered'; }))[0];
+        $this->assertSame(0.0, $q['accuracy']);
+        $this->assertNull($q['first']);
+        $this->assertContains('oftenskipped', $q['flags']);
+        $this->assertSame(0, $model['flow'][1]['reached']);
+        $this->assertTrue($model['flow'][1]['warning']);
+        $this->assertSame(0, $model['attempts'][1]['completed']);
     }
 
     public function test_query_count_is_independent_of_learner_count(): void {

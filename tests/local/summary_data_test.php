@@ -154,6 +154,27 @@ final class summary_data_test extends \advanced_testcase {
         $this->assertSame(['status' => 'completed', 'score' => 0], summary_data::state($p, 100));
     }
 
+    public function test_hidden_course_and_activity_permissions_are_independent(): void {
+        global $DB;
+        [$g, $course, $activity] = $this->fixture();
+        $viewer = $g->create_user();
+        $role = $g->create_role();
+        $system = \context_system::instance();
+        assign_capability('mod/seledascorm:viewsummary', CAP_ALLOW, $role, $system->id);
+        role_assign($role, $viewer->id, $system->id);
+        $DB->set_field('course_modules', 'visible', 0, ['id' => $activity->cmid]);
+        rebuild_course_cache($course->id, true);
+        $this->setUser($viewer);
+        $scope = summary_access::scope();
+        $this->assertSame([], summary_access::catalogue($scope)['activities']);
+        assign_capability('moodle/course:viewhiddenactivities', CAP_ALLOW, $role, $system->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertArrayHasKey($activity->id, summary_access::catalogue($scope)['activities']);
+        $DB->set_field('course', 'visible', 0, ['id' => $course->id]);
+        rebuild_course_cache($course->id, true);
+        $this->assertSame([], summary_access::catalogue($scope)['activities']);
+    }
+
     public function test_live_followup_honours_completion_and_groups(): void {
         if (summary_access::iomad()) {
             $this->markTestSkipped('Company follow-up uses the separate IOMAD fixture.');

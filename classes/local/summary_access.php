@@ -142,7 +142,8 @@ final class summary_access {
                     (!has_capability('mod/seledascorm:viewsummary', $context) || !can_access_course($course))) {
                 continue;
             }
-            if ((!$cm->visible || !$course->visible) && !has_capability('moodle/course:viewhiddenactivities', $context)) {
+            if ((!$course->visible && !has_capability('moodle/course:viewhiddencourses', $context)) ||
+                    (!$cm->visible && !has_capability('moodle/course:viewhiddenactivities', $context))) {
                 continue;
             }
             // Company managers may report their own company's courses without learner enrolment.

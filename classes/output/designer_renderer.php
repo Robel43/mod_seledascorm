@@ -88,7 +88,7 @@ class designer_renderer extends \plugin_renderer_base {
             foreach ($questions as $key => $q) {
                 $flags = array_map(function($flag) { return self::text($flag); }, $q['flags']);
                 $rows[] = [['value' => $q['question'], 'url' => self::url($filters,
-                    ['screen' => 'detail', 'question' => $key, 'page' => 0])], $q['page'], self::type($q['type']),
+                    ['screen' => 'detail', 'question' => $key, 'page' => 0, 'questionpage' => -1])], $q['page'], self::type($q['type']),
                     ['value' => teacher_renderer::percent($q['accuracy']), 'bar' => $q['accuracy']],
                     teacher_renderer::percent($q['first']), teacher_renderer::duration($q['ms']),
                     ['value' => $flags ? '' : '—', 'chips' => array_map(function($flag) { return ['text' => $flag]; }, $flags)]];
@@ -102,12 +102,15 @@ class designer_renderer extends \plugin_renderer_base {
                 $data['detail'] = true;
                 $data['question'] = $q['question'];
                 $data['questionmenu'] = [];
-                foreach (array_slice($rows, $filters['page'] * 50, 50) as $row) {
+                $menupage = ($filters['questionpage'] ?? -1) < 0 ?
+                    intdiv(array_search($key, array_keys($questions), true), 50) : $filters['questionpage'];
+                foreach (array_slice($rows, $menupage * 50, 50) as $row) {
                     $data['questionmenu'][] = ['title' => $row[0]['value'], 'url' => $row[0]['url'], 'accuracy' => $row[3]['value'],
-                        'current' => $row[0]['url'] === self::url($filters, ['screen' => 'detail', 'question' => $key, 'page' => 0])];
+                        'current' => $row[0]['url'] === self::url($filters,
+                            ['screen' => 'detail', 'question' => $key, 'page' => 0, 'questionpage' => -1])];
                 }
-                $data['menupaging'] = $this->output->paging_bar(count($rows), $filters['page'], 50,
-                    new \moodle_url(self::url($filters)), 'page');
+                $data['menupaging'] = $this->output->paging_bar(count($rows), $menupage, 50,
+                    new \moodle_url(self::url($filters, ['page' => 0])), 'questionpage');
                 $data['cards'] = [['label' => self::text('accuracy'), 'value' => teacher_renderer::percent($q['accuracy'])],
                     ['label' => self::text('answers'), 'value' => count($q['rows'])],
                     ['label' => self::text('avgtime'), 'value' => teacher_renderer::duration($q['ms'])]];

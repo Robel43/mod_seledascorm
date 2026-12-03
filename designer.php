@@ -9,6 +9,7 @@ $id = required_param('id', PARAM_INT);
 $screen = optional_param('screen', 'questions', PARAM_ALPHA);
 $question = optional_param('question', '', PARAM_ALPHANUM);
 $page = max(0, optional_param('page', 0, PARAM_INT));
+$questionpage = max(-1, optional_param('questionpage', -1, PARAM_INT));
 $download = optional_param('download', '', PARAM_ALPHA);
 if (!in_array($screen, ['questions', 'detail', 'flow', 'technical'], true) ||
         !in_array($download, ['', 'summary', 'detail', 'events'], true) ||
@@ -20,7 +21,7 @@ $course = get_course($record->course);
 require_login($course, false, $record);
 $context = context_module::instance($id);
 $PAGE->set_url(new moodle_url('/mod/seledascorm/designer.php', ['id' => $id, 'screen' => $screen,
-    'question' => $question, 'page' => $page]));
+    'question' => $question, 'page' => $page, 'questionpage' => $questionpage]));
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('report');
 $PAGE->set_show_course_index(false);
@@ -56,7 +57,8 @@ if ($download !== '') {
     exit;
 }
 echo $OUTPUT->header();
-echo $renderer->report($model, ['id' => $id, 'screen' => $screen, 'question' => $question, 'page' => $page],
+echo $renderer->report($model, ['id' => $id, 'screen' => $screen, 'question' => $question, 'page' => $page,
+    'questionpage' => $questionpage],
     format_string($activity->name), has_capability('mod/seledascorm:viewtechnical', $context),
     has_capability('mod/seledascorm:viewreport', $context), $activity);
 echo $OUTPUT->footer();

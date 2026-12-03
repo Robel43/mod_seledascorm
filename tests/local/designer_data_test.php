@@ -234,4 +234,34 @@ final class designer_data_test extends \advanced_testcase {
         $this->assertSame($small, $large);
         $this->assertSame(16, $model['participants']);
     }
+
+    public function test_question_navigation_and_answer_pagination_are_independent(): void {
+        global $PAGE;
+        [$g, $activity, $cm] = $this->fixture();
+        $model = designer_data::project($this->records(), $this->pages(), [], [72 => 'ABCDE'], false);
+        $base = reset($model['questions']);
+        $answer = $base['rows'][0];
+        $base['rows'] = [];
+        for ($i = 1; $i <= 61; $i++) {
+            $base['rows'][] = ['try' => $i] + $answer;
+        }
+        $model['questions'] = [];
+        for ($i = 0; $i < 55; $i++) {
+            $key = 'q' . $i;
+            $model['questions'][$key] = ['key' => $key, 'question' => 'Question ' . $i] + $base;
+        }
+        $PAGE->set_context($cm->context);
+        $PAGE->set_url('/mod/seledascorm/designer.php', ['id' => $cm->id]);
+        $renderer = $PAGE->get_renderer('mod_seledascorm', 'designer');
+        $html = $renderer->report($model, ['id' => $cm->id, 'screen' => 'detail', 'question' => 'q54',
+            'page' => 1, 'questionpage' => -1], 'Activity', false, false, $activity);
+        $dom = new \DOMDocument();
+        @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        $xpath = new \DOMXPath($dom);
+        $selected = $xpath->query('//aside//a[@aria-current="page"]');
+        $this->assertSame(1, $selected->length);
+        $this->assertStringContainsString('Question 54', $selected->item(0)->textContent);
+        $this->assertSame(11, $xpath->query('//table[contains(@class,"tr-table")]/tbody/tr')->length);
+        $this->assertStringContainsString('questionpage=', $html);
+    }
 }

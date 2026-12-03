@@ -7,6 +7,8 @@ if (getenv('SELEDA_REPORT_SCREENSHOTS') !== '1' || PHP_SAPI !== 'cli') {
 require(getenv('RUNNER_TEMP') . '/moodle/config.php');
 require_once($CFG->libdir . '/testing/generator/lib.php');
 \core\session\manager::set_user(get_admin());
+// Disposable CI only: first-login home-page tours obscure navigation click checks.
+$DB->set_field('tool_usertours_tours', 'enabled', 0);
 $g = new testing_data_generator();
 $courses = [];
 foreach (['English programme', 'Science programme', 'Small cohort'] as $name) {

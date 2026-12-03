@@ -214,6 +214,43 @@ final class summary_data_test extends \advanced_testcase {
         $items = summary_access::catalogue($scope)['activities'];
         $this->assertArrayHasKey($activity->id, $items);
         $this->assertArrayNotHasKey($otheractivity->id, $items);
+        $this->setAdminUser();
+        $SESSION->currenteditingcompany = 0;
+        $inside = $g->create_user(['firstname' => 'Inside', 'lastname' => 'Company']);
+        $outside = $g->create_user(['firstname' => 'Outside', 'lastname' => 'Company']);
+        foreach ([$inside, $outside] as $u) {
+            $g->enrol_user($u->id, $course->id, 'student');
+        }
+        foreach ([$inside->id => $companies[0], $outside->id => $companies[1]] as $userid => $companyid) {
+            $DB->insert_record('company_users', (object)['companyid' => $companyid, 'userid' => $userid,
+                'departmentid' => 0, 'managertype' => 0, 'suspended' => 0]);
+        }
+        $this->setUser($manager);
+        $SESSION->currenteditingcompany = $companies[0];
+        $facts = summary_data::facts($items[$activity->id], true);
+        $this->assertArrayHasKey($inside->id, $facts['people']);
+        $this->assertArrayNotHasKey($outside->id, $facts['people']);
+        $rows = summary_data::followup($scope, $this->filters());
+        $this->assertCount(1, $rows);
+        $this->assertSame('Inside Company', $rows[0]['name']);
+        // Even a global grant inherited by a company manager cannot switch audiences.
+        role_assign($role, $manager->id, \context_system::instance()->id);
+        assign_capability('mod/seledascorm:viewsummary', CAP_ALLOW, $role, \context_system::instance()->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        try {
+            summary_access::scope('management');
+            $this->fail('Company manager escalated to management');
+        } catch (\moodle_exception $expected) {
+            $this->assertSame('nopermissiontoshow', $expected->errorcode);
+        }
+        $DB->set_field('company_users', 'suspended', 1, ['userid' => $manager->id]);
+        try {
+            summary_access::scope();
+            $this->fail('Suspended manager escalated after losing active membership');
+        } catch (\moodle_exception $expected) {
+            $this->assertSame('nopermissiontoshow', $expected->errorcode);
+        }
+        $DB->set_field('company_users', 'suspended', 0, ['userid' => $manager->id]);
         $DB->insert_record('company_course', (object)['companyid' => $companies[1], 'courseid' => $course->id, 'departmentid' => 0]);
         $this->assertSame([], summary_access::catalogue($scope)['activities']);
         $SESSION->currenteditingcompany = $companies[1];

@@ -15,6 +15,8 @@ It does not replace teacher/designer routes. No roles or capability grants are c
 - IOMAD school view: real unsuspended company-manager membership (managertype 1), `viewsummary` in its company context,
   and verified exclusive company-course ownership. Company/department managers cannot turn inherited system summary
   permission into all-company management. Department-only managers fail closed until a department policy is specified.
+  Suspended manager memberships and existing company-context role assignments remain tenant-bound, so suspension
+  cannot accidentally convert an inherited system grant into global access.
 - Tenant selection is revalidated against membership. Session-selected or URL-selected companies alone are not authority.
 - Multi-company courses are excluded from company aggregates; site admins alone receive the named ownership warning.
   Unassigned courses are a separate management group. Suspended companies are excluded.

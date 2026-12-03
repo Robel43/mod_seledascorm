@@ -27,7 +27,8 @@ let page;
                 assert.equal(response.status(), 200, `${role} ${tab}`);
                 const report = page.locator('.mod-seledascorm-report');
                 await report.locator('h1').waitFor();
-                assert(await page.getByRole('link', {name: 'Seleda dashboards', exact: true}).count());
+                // Boost primary navigation uses role=menuitem and is collapsed on phones.
+                assert(await page.locator('.primary-navigation a[href*="/mod/seledascorm/analytics.php"]').count());
                 if (role === 'management') {
                     assert(!/CONFIDENTIAL|Hana Example|Dawit Example|Selam Example|userid=|learner=/.test(await report.innerHTML()));
                     assert.equal(await report.getByRole('link', {name: 'Not started', exact: true}).count(), 0);

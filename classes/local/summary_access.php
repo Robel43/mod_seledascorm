@@ -27,12 +27,18 @@ final class summary_access {
                 }
             }
             require_once($CFG->dirroot . '/local/iomad/lib/iomad.php');
-            foreach ($DB->get_records('company_users', ['userid' => $USER->id, 'suspended' => 0]) as $membership) {
+            foreach ($DB->get_records('company_users', ['userid' => $USER->id]) as $membership) {
                 $tenantmanager = $tenantmanager || in_array((int)$membership->managertype, [1, 2], true);
-                if ((int)$membership->managertype === 1) {
+                if ((int)$membership->managertype === 1 && !$membership->suspended) {
                     $managed[(int)$membership->companyid] = (int)$membership->companyid;
                 }
             }
+            // Suspending membership must never turn an inherited grant into global management.
+            $tenantmanager = $tenantmanager || $DB->record_exists_sql('SELECT ra.id FROM {role_assignments} ra
+                JOIN {context} cx ON cx.id = ra.contextid WHERE ra.userid = :viewer AND cx.contextlevel = :level',
+                ['viewer' => $USER->id, 'level' => \core\context\company::LEVEL]);
+            $tenantmanager = $tenantmanager || (\iomad::has_capability('block/iomad_company_admin:company_edit', $system) &&
+                !\iomad::has_capability('block/iomad_company_admin:company_view_all', $system));
         }
         $management = has_capability('mod/seledascorm:viewsummary', $system) && (!$tenantmanager || is_siteadmin());
         $mode = $requested ?: ($management ? 'management' : 'school');

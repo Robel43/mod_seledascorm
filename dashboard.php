@@ -31,7 +31,7 @@ if (!optional_param('id', 0, PARAM_INT) && optional_param('view', '', PARAM_ALPH
         $PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
         $PAGE->set_cacheable(false);
         header('Cache-Control: private, no-store');
-        navigation_node::override_active_url(new moodle_url('/mod/seledascorm/dashboard.php'));
+        $PAGE->set_primary_active_tab('seledascorm-dashboard');
         echo $OUTPUT->header();
         echo $OUTPUT->heading(get_string('drreport', 'mod_seledascorm'));
         echo html_writer::start_tag('ul');
@@ -186,7 +186,7 @@ foreach (service::catalogue('', 0, PHP_INT_MAX)['items'] as $item) { $model['cou
 $PAGE->set_url(new moodle_url('/mod/seledascorm/dashboard.php', $model['filters']));
 $PAGE->set_context(context_system::instance());
 $PAGE->set_pagelayout('report');
-navigation_node::override_active_url(new moodle_url('/mod/seledascorm/dashboard.php'));
+$PAGE->set_primary_active_tab('seledascorm-dashboard');
 $PAGE->set_title(get_string('dashboardtitle', 'mod_seledascorm'));
 $PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
 $PAGE->requires->css(\mod_seledascorm\local\presentation_assets::css('dashboard.css'));

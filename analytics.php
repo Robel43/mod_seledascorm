@@ -22,7 +22,7 @@ $PAGE->set_url(new moodle_url('/mod/seledascorm/analytics.php', compact('mode', 
 $PAGE->set_pagelayout('report');
 $PAGE->set_title(get_string('dashboardtitle', 'mod_seledascorm'));
 $PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
-navigation_node::override_active_url(new moodle_url('/mod/seledascorm/dashboard.php'));
+$PAGE->set_primary_active_tab('seledascorm-dashboard');
 $PAGE->requires->css(new moodle_url('/mod/seledascorm/report/teacher.css'));
 $PAGE->set_cacheable(false);
 header('Cache-Control: private, no-store');

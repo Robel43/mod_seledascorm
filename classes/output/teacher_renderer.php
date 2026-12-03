@@ -77,6 +77,10 @@ class teacher_renderer extends \plugin_renderer_base {
         $data = ['name' => format_string($model['activity']->name), 'tabs' => [], 'filters' => $filters,
             'cmid' => $model['cm']->id, 'technical' => $model['technical'],
             'technicalurl' => self::url($filters, ['screen' => 'technical'])];
+        if (has_capability('mod/seledascorm:viewdesignanalytics', $model['cm']->context)) {
+            $data['tabs'][] = ['label' => get_string('drreport', 'mod_seledascorm'),
+                'url' => (new \moodle_url('/mod/seledascorm/designer.php', ['id' => $model['cm']->id]))->out(false)];
+        }
         foreach (['overview', 'learners', 'questions'] as $screen) {
             $data['tabs'][] = ['label' => self::text($screen), 'url' => self::url($filters,
                 ['screen' => $screen, 'learner' => 0, 'attempt' => 0, 'page' => 0, 'question' => '']),

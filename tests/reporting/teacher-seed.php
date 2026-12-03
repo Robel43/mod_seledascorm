@@ -60,4 +60,18 @@ if (!authenticate_user_login('reportteacher', 'Teacher-Secret-123!', false, $aut
     throw new RuntimeException('Moodle rejected the CI teacher authentication: ' . $autherror);
 }
 $g->enrol_user($teacher->id, $course->id, 'editingteacher');
+// Designer fixture has no teacher capability and a separate Technical-only opt-in role.
+$designrole = $g->create_role(['shortname' => 'visualdesigner']);
+$technicalrole = $g->create_role(['shortname' => 'visualtechnical']);
+foreach ([$designrole, $technicalrole] as $role) {
+    foreach (['view', 'viewdesignanalytics'] as $cap) {
+        assign_capability('mod/seledascorm:' . $cap, CAP_ALLOW, $role, context_course::instance($course->id)->id);
+    }
+}
+assign_capability('mod/seledascorm:viewtechnical', CAP_ALLOW, $technicalrole, context_course::instance($course->id)->id);
+foreach (['reportdesigner' => $designrole, 'reporttechnical' => $technicalrole] as $username => $role) {
+    $user = $g->create_user(['username' => $username]);
+    update_internal_user_password($user, 'Designer-Secret-123!');
+    $g->enrol_user($user->id, $course->id, $role);
+}
 file_put_contents(getenv('SELEDA_REPORT_FIXTURE'), json_encode(['id' => $activity->cmid, 'learner' => $learner, 'empty' => $empty->cmid]));

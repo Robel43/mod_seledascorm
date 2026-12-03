@@ -24,6 +24,11 @@ jobs:
           find report tests/reporting -name '*.php' -print0 | xargs -0 -n1 php -l
           php -l lang/en/seledascorm.php
           php -l teacher.php
+          php -l designer.php
+          php -l classes/local/designer_data.php
+          php -l classes/local/designer_rules.php
+          php -l classes/local/designer_export.php
+          php -l classes/output/designer_renderer.php
           php -l classes/local/teacher_data.php
           php -l classes/local/report_access.php
           php -l classes/output/teacher_renderer.php
@@ -56,6 +61,7 @@ jobs:
           php tests/reporting/learning-insights.php
           php tests/reporting/report-navigation.php
           php tests/reporting/teacher-data.php
+          php tests/reporting/designer-data.php
           export NODE_PATH="$RUNNER_TEMP/dashboard-browser/node_modules"
           node --test tests/reporting/*.test.cjs
   moodle-dashboard:
@@ -120,6 +126,7 @@ jobs:
           vendor/bin/phpunit mod/seledascorm/tests/local/dashboard_test.php
           vendor/bin/phpunit mod/seledascorm/tests/local/report_role_setting_test.php
           vendor/bin/phpunit mod/seledascorm/tests/local/teacher_data_test.php
+          vendor/bin/phpunit mod/seledascorm/tests/local/designer_data_test.php
       - name: Native teacher browser and screenshot checks
         env:
           SELEDA_REPORT_SCREENSHOTS: '1'
@@ -132,6 +139,7 @@ jobs:
           php -S 127.0.0.1:8000 -t "$RUNNER_TEMP/moodle" > "$RUNNER_TEMP/teacher-server.log" 2>&1 &
           export NODE_PATH="$RUNNER_TEMP/teacher-browser/node_modules"
           timeout 180s node tests/reporting/teacher-smoke.cjs
+          timeout 180s node tests/reporting/designer-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

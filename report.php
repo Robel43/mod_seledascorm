@@ -38,6 +38,10 @@ $seledascorm = $DB->get_record('seledascorm', array('id' => $cm->instance), '*',
 
 $contextmodule = context_module::instance($cm->id);
 require_login($course, false, $cm);
+if (!has_capability('mod/seledascorm:viewreport', $contextmodule) &&
+        has_capability('mod/seledascorm:viewdesignanalytics', $contextmodule)) {
+    redirect(new moodle_url('/mod/seledascorm/designer.php', ['id' => $id]));
+}
 if ($mode === '' || $mode === 'basic' || !\mod_seledascorm\local\report_access::technical($contextmodule)) {
     redirect(new moodle_url('/mod/seledascorm/teacher.php', ['id' => $id]));
 }

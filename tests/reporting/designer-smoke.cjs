@@ -58,6 +58,11 @@ let page;
                 await page.keyboard.press('Enter');
                 assert(await report.locator('.chart-table-data').first().isVisible());
             }
+            await page.evaluate(() => {
+                document.activeElement?.blur();
+                document.querySelector('#page')?.scrollTo(0, 0);
+                window.scrollTo(0, 0);
+            });
             await page.screenshot({path: `${out}/designer-${screen}-${width}.png`, fullPage: true});
         }
     }

@@ -25,6 +25,13 @@ jobs:
           php -l lang/en/seledascorm.php
           php -l teacher.php
           php -l designer.php
+          php -l analytics.php
+          php -l classes/local/summary_access.php
+          php -l classes/local/summary_data.php
+          php -l classes/local/summary_export.php
+          php -l classes/output/summary_renderer.php
+          php -l classes/task/summary_cache.php
+          php -l db/caches.php
           php -l classes/local/designer_data.php
           php -l classes/local/designer_rules.php
           php -l classes/local/designer_export.php
@@ -62,12 +69,17 @@ jobs:
           php tests/reporting/report-navigation.php
           php tests/reporting/teacher-data.php
           php tests/reporting/designer-data.php
+          php tests/reporting/summary-data.php
           export NODE_PATH="$RUNNER_TEMP/dashboard-browser/node_modules"
           node --test tests/reporting/*.test.cjs
   moodle-dashboard:
     if: github.event_name != 'pull_request' || github.head_ref != 'feature/seleda-alignment'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [moodle, iomad]
     services:
       mariadb:
         image: mariadb:10.11
@@ -92,7 +104,11 @@ jobs:
         run: sudo locale-gen en_AU.UTF-8 en_US.UTF-8
       - name: Prepare Moodle 4.5 with this plugin
         run: |
-          git clone --depth 1 --branch MOODLE_405_STABLE https://github.com/moodle/moodle.git "$RUNNER_TEMP/moodle"
+          if [ '${{ matrix.platform }}' = 'iomad' ]; then
+            git clone --depth 1 --branch IOMAD_405_STABLE https://github.com/iomad/iomad.git "$RUNNER_TEMP/moodle"
+          else
+            git clone --depth 1 --branch MOODLE_405_STABLE https://github.com/moodle/moodle.git "$RUNNER_TEMP/moodle"
+          fi
           cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/moodle/mod/seledascorm"
           composer install --no-interaction --prefer-dist --no-progress --working-dir "$RUNNER_TEMP/moodle"
           mkdir -p "$RUNNER_TEMP/moodledata" "$RUNNER_TEMP/phpunitdata"
@@ -127,7 +143,9 @@ jobs:
           vendor/bin/phpunit mod/seledascorm/tests/local/report_role_setting_test.php
           vendor/bin/phpunit mod/seledascorm/tests/local/teacher_data_test.php
           vendor/bin/phpunit mod/seledascorm/tests/local/designer_data_test.php
+          vendor/bin/phpunit mod/seledascorm/tests/local/summary_data_test.php
       - name: Native teacher browser and screenshot checks
+        if: matrix.platform == 'moodle'
         env:
           SELEDA_REPORT_SCREENSHOTS: '1'
           SELEDA_REPORT_FIXTURE: ${{ runner.temp }}/teacher-fixture.json
@@ -140,8 +158,10 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/teacher-browser/node_modules"
           timeout 180s node tests/reporting/teacher-smoke.cjs
           timeout 180s node tests/reporting/designer-smoke.cjs
+          php tests/reporting/summary-seed.php
+          timeout 180s node tests/reporting/summary-smoke.cjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.platform == 'moodle'
         with:
           name: teacher-report-screenshots
           path: |

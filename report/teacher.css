@@ -95,6 +95,12 @@
 .mod-seledascorm-report .dr-bar { height: 8px; background: #e3e7ed; border-radius: 4px; overflow: hidden; margin-block-start: 6px; min-width: 70px; }
 .mod-seledascorm-report .dr-bar span { display: block; height: 100%; background: #1f5fbf; }
 .mod-seledascorm-report .dr-chip { display: inline-block; padding: 3px 8px; margin: 2px; border-radius: 14px; color: #8a4309; background: #fbe6d3; font-size: .8rem; }
+.mod-seledascorm-report .sr-course { padding-block: 16px; border-block-end: 1px solid #e3e7ed; }
+.mod-seledascorm-report .sr-segment { display: block; height: 100%; }
+.mod-seledascorm-report .sr-completed { background: #1f5fbf; }
+.mod-seledascorm-report .sr-inprogress { background: #8db4f0; }
+.mod-seledascorm-report .sr-notstarted { background: #c9cfd8; }
+.mod-seledascorm-report .sr-unknown { background: #d9731a; }
 @media (max-width: 850px) {
     .mod-seledascorm-report .dr-detail { grid-template-columns: 1fr; }
     .mod-seledascorm-report .dr-menu { max-height: 260px; overflow-y: auto; }

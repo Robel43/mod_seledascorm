@@ -9,6 +9,7 @@ function get_config($component,$name) { ensure($component==='mod_seledascorm' &&
 function role_get_names(...$args) { return $GLOBALS['navchoices']; }
 function is_siteadmin() { return $GLOBALS['navadmin']; }
 eval('namespace mod_seledascorm\\local; class reporting_dashboard {public static $permitted=true;public static function can_open(){return self::$permitted && $GLOBALS["navloggedin"] && !$GLOBALS["navguest"];}}');
+eval('namespace mod_seledascorm\\local; class summary_access {public static function can_open(){return false;}}');
 eval('namespace core\\hook\\navigation; class primary_extend {public $view;public function __construct($view){$this->view=$view;}public function get_primaryview(){return $this->view;}}');
 class moodle_url {public $path;public function __construct($path){$this->path=$path;}}
 class navigation_node {const TYPE_CUSTOM=1;}

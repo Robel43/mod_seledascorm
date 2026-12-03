@@ -1,0 +1,77 @@
+# PR 3: school and management dashboards
+
+Plan: verify the IOMAD405 ownership/context APIs; separate company managers from system management; cache progress-only
+facts; project aggregates with suppression before parent totals; add school/management templates, charts and exports;
+test Moodle and IOMAD permissions, cache invalidation and browser layouts; rebuild the complete plugin.
+
+## Scope and permissions
+
+`analytics.php` is outside courses and appears as “Seleda dashboards” in primary navigation when authorised.
+It does not replace teacher/designer routes. No roles or capability grants are created in production.
+
+- Management: `viewsummary` at system context. Aggregate output only. A URL cannot enable named follow-up.
+- Standard Moodle school view: course/category-scoped `viewsummary`, plus course access. Named Not started additionally
+  requires `viewfollowup` in each selected course. Separate-group boundaries still apply to named results.
+- IOMAD school view: real unsuspended company-manager membership (managertype 1), `viewsummary` in its company context,
+  and verified exclusive company-course ownership. Company/department managers cannot turn inherited system summary
+  permission into all-company management. Department-only managers fail closed until a department policy is specified.
+- Tenant selection is revalidated against membership. Session-selected or URL-selected companies alone are not authority.
+- Multi-company courses are excluded from company aggregates; site admins alone receive the named ownership warning.
+  Unassigned courses are a separate management group. Suspended companies are excluded.
+
+## Verified IOMAD APIs
+
+Source: `iomad/iomad`, `IOMAD_405_STABLE`, commit `251a02dabd8e32bb94d6b2817c5888946f1c4bc8`.
+Used: `iomad::get_my_companyid($context, false)`, `core\\context\\company::instance($id)` and
+`(new company($id))->get_menu_courses(false, false, false, false)`.
+The menu excludes shared/non-company/default entries; `{company_course}` ownership is also independently verified.
+`company::by_userid` was verified but is not trusted as an authorisation gate because it accepts session selection.
+IOMAD is detected with `core_component::get_plugin_directory`; missing IOMAD tables fail closed, not open to Moodle scope.
+
+## Data definitions and limits
+
+- Current active enrolments with `savetrack` form the cohort; staff are not silently removed. IOMAD cohorts additionally
+  require active membership in the course's owning company. No account profile fields are read for aggregate pages.
+- Completion is SCORM course completion: all eligible, reportable SCORM activities completed; it is not Moodle course
+  completion. A participant is Not started only when none of those activities has actual start/progress evidence.
+- Scores use each learner's latest recorded attempt by cutoff, then mean assessed activity percentages per learner,
+  and an equal-weight mean across learners. Learning-object completion-count grades are not assessment percentages.
+- Existing tracking does not preserve every historical mutation. If an attempt was updated after a historical cutoff,
+  that attempt's old status/score is unknown, rather than copied backwards or treated as zero. Trends are unavailable
+  when the baseline is unknown or suppressed. The eligible cohort is current enrolments, bounded by enrolment start.
+- Activity uses recorded visit starts, event offsets and tracking-save timestamps. Weekly/monthly series are sparse
+  observations, not a claim of complete audit history. Missing history stays null; no observations are fabricated.
+- Monthly completions use saved completed/passed status timestamps, deduplicated by learner/month. Re-saved statuses
+  may move the observable completion timestamp; immutable historical completion events are not available in old data.
+- School defaults to eight weeks; management to 30 days. Filters remain visible. Unknown/missing values display —.
+- Management suppression defaults to 5 distinct learners, configurable. Small activity cohorts are removed before
+  course/company/global aggregation, preventing subtraction from parent totals. Suppressed rows retain labels but
+  no numeric values. Sparse time buckets are suppressed as well. All exports share this projection.
+
+## Caching and performance
+
+Application cache `summary`, TTL 600 seconds, contains only internal enrolment/progress facts, never names, emails,
+question answers or suspend data. Activity/company/package revision separate entries. Live catalogue and capabilities
+are rechecked before any cache read. Scheduled `summary_cache` purges entries every ten minutes; tracking and grading
+write paths are untouched. Named follow-up bypasses the cache and rechecks active cohort and groups before reading names.
+Progress facts use a fixed number of database queries independent of learner count. Cache hits avoid those reads.
+No new table or index is added without query-plan evidence. Packaging version suffix is bumped to register caches/tasks.
+
+## Exports
+
+The aggregate-only audience rules take precedence over the generic “one row per learner/answer” export wording:
+dashboard summary is one row per course, detail one row per activity. Neither file contains individual answers or
+learner identities. The separately permitted school Not started export contains names, course, class and enrolment
+date only. Moodle dataformat generates CSV; spreadsheet formulas are escaped. Follow-up never appears for management.
+
+## Validation
+
+Existing tests retained. New standalone and native tests cover historical unknowns, true zero, unique participants,
+company/course boundaries, shared ownership, session tampering, small-group parent/export suppression, cache hits and
+scheduled invalidation, query-count independence, live group-scoped follow-up and names visibility. CI runs actual
+Moodle405 and IOMAD405 installations. Standard Boost browser smoke captures school/management screens at 1366/390px,
+checks charts and keyboard data tables, denies cross-role/filter/CSV tampering, and checks no horizontal overflow.
+
+PRs 1–3 remain separate commit sets in the same existing PR because only `feature/report-redesign` was authorised.
+Neither protected branch is merged or modified. No player, tracking, gradebook, subscriber-result, protected-folder
+or non-English-language changes are included. This is Seleda-specific reporting, not a shared editor/twin-plugin fix.

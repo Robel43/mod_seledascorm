@@ -1235,7 +1235,7 @@ $string['draembed'] = 'Embedded interaction';
 $string['draanswer'] = 'Answer checked';
 
 // Aggregate dashboards (PR 3).
-$string['srtitle'] = 'Seleda dashboards';
+$string['srtitle'] = 'Seleda reports';
 $string['srschooldashboard'] = 'School dashboard';
 $string['srmanagement'] = 'Management overview';
 $string['sroverview'] = 'Overview';

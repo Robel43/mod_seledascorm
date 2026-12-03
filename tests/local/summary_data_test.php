@@ -272,6 +272,14 @@ final class summary_data_test extends \advanced_testcase {
             $this->assertSame('nopermissiontoshow', $expected->errorcode);
         }
         $DB->set_field('company_users', 'suspended', 0, ['userid' => $manager->id]);
+        $DB->set_field('company', 'suspended', 1, ['id' => $companies[0]]);
+        try {
+            summary_access::scope();
+            $this->fail('Suspended company remained accessible');
+        } catch (\moodle_exception $expected) {
+            $this->assertSame('nopermissiontoshow', $expected->errorcode);
+        }
+        $DB->set_field('company', 'suspended', 0, ['id' => $companies[0]]);
         $DB->insert_record('company_course', (object)['companyid' => $companies[1], 'courseid' => $course->id, 'departmentid' => 0]);
         $this->assertSame([], summary_access::catalogue($scope)['activities']);
         $SESSION->currenteditingcompany = $companies[1];

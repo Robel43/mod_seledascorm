@@ -55,7 +55,10 @@ final class summary_access {
             }
             $context = \core\context\company::instance($selected);
             \iomad::require_capability('mod/seledascorm:viewsummary', $context, $selected);
-            $tenant = $DB->get_record('company', ['id' => $selected, 'suspended' => 0], 'id,name', MUST_EXIST);
+            $tenant = $DB->get_record('company', ['id' => $selected, 'suspended' => 0], 'id,name');
+            if (!$tenant) {
+                throw new \moodle_exception('nopermissiontoshow');
+            }
             // Explicitly disable shared, non-company and default menu entries. Verify ownership again below.
             $courses = array_keys((new \company($selected))->get_menu_courses(false, false, false, false));
             return ['mode' => $mode, 'iomad' => true, 'company' => $selected, 'companyname' => $tenant->name,

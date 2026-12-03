@@ -162,6 +162,7 @@ final class designer_data_test extends \advanced_testcase {
         $this->setUser($designer);
         $this->assertFalse(has_capability('mod/seledascorm:viewreport', $cm->context));
         $this->assertSame(0, designer_data::load($activity, $cm, true)['participants']);
+        $this->assertFalse(report_access::technical($cm->context));
         $this->expectException(\required_capability_exception::class);
         designer_data::load($other, $othercm);
     }

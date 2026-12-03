@@ -70,10 +70,14 @@ let page;
         `designer.php?id=${fixture.id}&screen=technical`,
         `teacher.php?id=${fixture.id}`,
         `teacher.php?id=${fixture.id}&screen=learner&learner=${fixture.learner}`,
+        `report/userreport.php?id=${fixture.id}&user=${fixture.learner}&attempt=1`,
+        `report/userreportinteractions.php?id=${fixture.id}&user=${fixture.learner}&attempt=1`,
+        `report/userreporttracks.php?id=${fixture.id}&user=${fixture.learner}&scoid=${fixture.sco}&mode=basic`,
     ]) {
         const response = await page.goto(`http://127.0.0.1:8000/mod/seledascorm/${path}`);
         assert.equal(response.status(), 403, path);
     }
+    await page.screenshot({path: `${out}/designer-denied-390.png`, fullPage: true});
     await page.goto(`http://127.0.0.1:8000/mod/seledascorm/designer.php?id=${fixture.empty}`);
     await page.getByText('No attempts yet', {exact: true}).waitFor();
     await page.screenshot({path: `${out}/designer-empty-390.png`, fullPage: true});

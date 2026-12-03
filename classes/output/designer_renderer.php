@@ -19,12 +19,14 @@ class designer_renderer extends \plugin_renderer_base {
     }
 
     /** Shared core-chart renderer retains interactive accessible data tables. */
-    private function chart(string $title, array $labels, array $values, bool $horizontal = false): array {
+    private function chart(string $title, array $labels, array $values, bool $horizontal = false, array $colors = []): array {
         $chart = new \core\chart_bar();
         $chart->set_title($title);
         $chart->set_labels($labels);
         $chart->set_horizontal($horizontal);
-        $chart->add_series(new \core\chart_series($title, $values));
+        $series = new \core\chart_series($title, $values);
+        $series->set_colors($colors ?: ['#1F5FBF']);
+        $chart->add_series($series);
         return ['title' => $title, 'html' => $this->output->render($chart)];
     }
 
@@ -78,8 +80,8 @@ class designer_renderer extends \plugin_renderer_base {
             $first = array_filter(array_column($questions, 'first'), function($v) { return $v !== null; });
             $data['cards'] = [
                 ['label' => self::text('questions'), 'value' => count($questions)],
-                ['label' => self::text('accuracy'), 'value' => teacher_renderer::percent($accuracies ? array_sum($accuracies) / count($accuracies) : null)],
-                ['label' => self::text('first'), 'value' => teacher_renderer::percent($first ? array_sum($first) / count($first) : null)],
+                ['label' => self::text('avgcorrect'), 'value' => teacher_renderer::percent($accuracies ? array_sum($accuracies) / count($accuracies) : null)],
+                ['label' => self::text('avgfirst'), 'value' => teacher_renderer::percent($first ? array_sum($first) / count($first) : null)],
                 ['label' => self::text('flagged'), 'value' => count(array_filter($questions, function($q) { return (bool)$q['flags']; }))],
             ];
             $rows = [];
@@ -93,7 +95,7 @@ class designer_renderer extends \plugin_renderer_base {
             }
             if (!$detail) {
                 $data['tables'][] = $this->table(self::text('questions'),
-                    ['question', 'page', 'type', 'accuracy', 'first', 'time', 'flag'], $rows, $filters);
+                    ['question', 'page', 'type', 'accuracy', 'first', 'avgtime', 'flag'], $rows, $filters);
             } else if ($questions) {
                 $key = $filters['question'] ?: array_key_first($questions);
                 $q = $questions[$key];
@@ -108,7 +110,7 @@ class designer_renderer extends \plugin_renderer_base {
                     new \moodle_url(self::url($filters)), 'page');
                 $data['cards'] = [['label' => self::text('accuracy'), 'value' => teacher_renderer::percent($q['accuracy'])],
                     ['label' => self::text('answers'), 'value' => count($q['rows'])],
-                    ['label' => self::text('time'), 'value' => teacher_renderer::duration($q['ms'])]];
+                    ['label' => self::text('avgtime'), 'value' => teacher_renderer::duration($q['ms'])]];
                 $split = [];
                 foreach ($q['options'] as $option) {
                     $split[$option] = ['count' => 0, 'correct' => false];
@@ -138,14 +140,31 @@ class designer_renderer extends \plugin_renderer_base {
                 $answers = [];
                 foreach ($q['rows'] as $row) {
                     $answers[] = [get_string('drlearnercode', 'mod_seledascorm', $row['learner']), $row['try'],
-                        $row['response'] !== '' ? $row['response'] : '—', designer_export::result($row['credit']), teacher_renderer::duration($row['ms'])];
+                        $row['response'] !== '' ? $row['response'] : '—',
+                        ($row['credit'] === null ? '○ ' : ($row['credit'] == 1 ? '✓ ' : '✗ ')) .
+                            designer_export::result($row['credit']), teacher_renderer::duration($row['ms'])];
                 }
                 $data['tables'][] = $this->table(self::text('individual'), ['learner', 'try', 'response', 'result', 'time'], $answers, $filters);
             }
         } else if ($filters['screen'] === 'flow') {
             if ($model['participants'] && $model['flow']) {
                 $data['charts'][] = $this->chart(self::text('reach'), array_column($model['flow'], 'page'),
-                    array_column($model['flow'], 'reached'), true);
+                    array_column($model['flow'], 'reached'), true, array_map(function($row) {
+                        return $row['warning'] ? '#D9731A' : '#1F5FBF';
+                    }, $model['flow']));
+            }
+            $timed = array_values(array_filter($model['blocks'], function($row) { return $row['ms'] !== null; }));
+            if ($timed) {
+                $data['charts'][] = $this->chart(self::text('blocktimeminutes'), array_map(function($row) {
+                    return $row['page'] . ' · ' . $row['block'];
+                }, $timed), array_map(function($row) { return round($row['ms'] / 60000, 2); }, $timed), true);
+            }
+            if ($model['attempts']) {
+                $data['charts'][] = $this->chart(self::text('completionattempt'), array_map(function($number) {
+                    return self::text('attempt') . ' ' . $number;
+                }, array_keys($model['attempts'])), array_values(array_map(function($row) {
+                    return 100.0 * $row['completed'] / $row['total'];
+                }, $model['attempts'])));
             }
             $rows = [];
             foreach ($model['flow'] as $row) {

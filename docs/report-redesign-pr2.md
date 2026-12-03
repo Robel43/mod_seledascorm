@@ -45,6 +45,7 @@ Technical events and raw tables use the same pseudonyms. Raw tracking is an expl
 numeric scores and time values. Identity elements, suspend data, arbitrary JSON and unsafe values are excluded,
 including in Technical. Package info contains only SCORM standard and page count, not launch URLs or manifests.
 Native answer events have unknown time unless the runtime stores it; no save time is substituted.
+The Technical event log includes all recorded Moodle attempts; question metrics and summaries use the latest.
 
 **Stored free-text responses and authored content may themselves contain personal information.** They are shown as
 stored (escaped for HTML); pseudonymisation of account fields does not redact learner-entered prose. CSV formula

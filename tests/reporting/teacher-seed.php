@@ -73,4 +73,5 @@ foreach (['reportdesigner' => $designrole, 'reporttechnical' => $technicalrole] 
     update_internal_user_password($user, 'Designer-Secret-123!');
     $g->enrol_user($user->id, $course->id, $role);
 }
-file_put_contents(getenv('SELEDA_REPORT_FIXTURE'), json_encode(['id' => $activity->cmid, 'learner' => $learner, 'empty' => $empty->cmid]));
+file_put_contents(getenv('SELEDA_REPORT_FIXTURE'), json_encode(['id' => $activity->cmid, 'learner' => $learner,
+    'sco' => $sco->id, 'empty' => $empty->cmid]));

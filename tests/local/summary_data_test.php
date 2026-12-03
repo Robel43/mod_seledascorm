@@ -135,7 +135,7 @@ final class summary_data_test extends \advanced_testcase {
         $course = ['id' => 4, 'name' => '=Private course', 'company' => 5, 'companyname' => 'School',
             'people' => $people, 'activities' => [1 => ['id' => 1, 'name' => 'Activity', 'course' => 'Course',
                 'companyname' => 'School', 'people' => $people]]];
-        $model = summary_data::project([$course], 5, 0, time()) + ['minimum' => 5];
+        $model = summary_data::project([$course], 5, 0, time()) + ['minimum' => 5, 'iomad' => true];
         $this->assertNull($model['summary']['participants']);
         $this->assertNull($model['companies'][0]['completion']);
         $this->assertNull($model['activities'][0]['average']);

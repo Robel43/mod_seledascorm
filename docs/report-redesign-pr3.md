@@ -41,6 +41,7 @@ IOMAD is detected with `core_component::get_plugin_directory`; missing IOMAD tab
   when the baseline is unknown or suppressed. The eligible cohort is current enrolments, bounded by enrolment start.
 - Activity uses recorded visit starts, event offsets and tracking-save timestamps. Weekly/monthly series are sparse
   observations, not a claim of complete audit history. Missing history stays null; no observations are fabricated.
+  Weekly/monthly boundaries use the viewer's Moodle timezone; cached facts retain absolute timestamps.
 - Monthly completions use saved completed/passed status timestamps, deduplicated by learner/month. Re-saved statuses
   may move the observable completion timestamp; immutable historical completion events are not available in old data.
 - School defaults to eight weeks; management to 30 days. Filters remain visible. Unknown/missing values display —.

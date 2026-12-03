@@ -79,17 +79,37 @@ final class summary_access {
 
     /** Fresh catalogue on every request, including cache hits. Unknown and shared tenant links never widen access. */
     public static function catalogue(array $scope): array {
-        global $DB;
+        global $DB, $USER;
+        $where = '';
+        $params = ['seledascorm'];
+        if ($scope['mode'] === 'school' && !$scope['company'] && !is_siteadmin()) {
+            [$predicate, $capparams] = \core\access\get_user_capability_course_helper::get_sql(
+                $USER->id, 'mod/seledascorm:viewsummary');
+            if ($predicate === false) {
+                return ['activities' => [], 'shared' => []];
+            }
+            $where .= ' AND (' . $predicate . ')';
+            $params = array_merge($params, $capparams);
+        }
+        if ($scope['courseids'] !== null) {
+            if (!$scope['courseids']) {
+                return ['activities' => [], 'shared' => []];
+            }
+            [$in, $courseparams] = $DB->get_in_or_equal($scope['courseids']);
+            $where .= ' AND s.course ' . $in;
+            $params = array_merge($params, $courseparams);
+        }
         $records = $DB->get_records_sql('SELECT s.*, cm.id AS cmid, c.fullname AS coursename
             FROM {seledascorm} s JOIN {course} c ON c.id = s.course
             JOIN {course_modules} cm ON cm.instance = s.id JOIN {modules} m ON m.id = cm.module
-            WHERE m.name = :module AND cm.deletioninprogress = 0 ORDER BY c.fullname, s.name, s.id',
-            ['module' => 'seledascorm']);
+            JOIN {context} x ON x.instanceid = cm.id AND x.contextlevel = ' . CONTEXT_MODULE . '
+            WHERE m.name = ? AND cm.deletioninprogress = 0' . $where . ' ORDER BY c.fullname, s.name, s.id', $params);
         $owners = [];
         $companies = [];
         if ($scope['iomad']) {
             $companies = $DB->get_records('company', ['suspended' => 0], 'name', 'id,name');
-            foreach ($DB->get_records('company_course', null, '', 'id,courseid,companyid') as $link) {
+            $courseids = array_unique(array_map(function($r) { return (int)$r->course; }, $records));
+            foreach ($courseids ? $DB->get_records_list('company_course', 'courseid', $courseids, '', 'id,courseid,companyid') : [] as $link) {
                 $owners[$link->courseid][(int)$link->companyid] = true;
             }
         }

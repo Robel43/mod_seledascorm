@@ -31,6 +31,6 @@ check(count(array_filter($model['weeks'], function($v) { return $v !== null; }))
 $course['activities'][1]['people'] = array_slice($people, 0, 3, true);
 $small = data::project([$course], 5, 0, time());
 check($small['summary']['participants'] === null && $small['courses'][0]['completion'] === null, 'No parent leakage');
-$rows = export::rows($small + ['minimum' => 5], 'detail');
+$rows = export::rows($small + ['minimum' => 5, 'iomad' => true], 'detail');
 check($rows[0][3] === 'srunder:5' && $rows[0][4] === '—', 'CSV applies same suppression');
 echo "PASS: dashboard cohorts, true zero, historical unknowns, deduplication, sparse history and export suppression\n";

@@ -264,7 +264,8 @@ final class summary_data {
         }
         $weeks = [];
         $months = [];
-        $from = new \DateTimeImmutable('@' . $end);
+        $timezone = class_exists('core_date') ? \core_date::get_user_timezone_object() : new \DateTimeZone('UTC');
+        $from = (new \DateTimeImmutable('@' . $end))->setTimezone($timezone);
         for ($i = 7; $i >= 0; $i--) {
             $week = $from->modify('-' . $i . ' weeks')->format('o-W');
             $weeks[$week] = [];
@@ -275,13 +276,13 @@ final class summary_data {
         }
         foreach ($global as $userid => $person) {
             foreach (array_keys($person['dates']) as $date) {
-                $key = gmdate('o-W', $date);
+                $key = (new \DateTimeImmutable('@' . $date))->setTimezone($timezone)->format('o-W');
                 if (isset($weeks[$key]) && $date >= $start && $date <= $end) {
                     $weeks[$key][$userid] = true;
                 }
             }
             foreach (array_keys($person['completions']) as $date) {
-                $key = gmdate('Y-m', $date);
+                $key = (new \DateTimeImmutable('@' . $date))->setTimezone($timezone)->format('Y-m');
                 if (isset($months[$key]) && $date >= $start && $date <= $end) {
                     $months[$key][$userid] = true;
                 }
@@ -335,6 +336,7 @@ final class summary_data {
         }, $activities));
         $model['shared'] = $catalogue['shared'];
         $model['minimum'] = $minimum;
+        $model['iomad'] = $scope['iomad'];
         $model['followup'] = $scope['mode'] === 'school' && $selected &&
             !array_filter($selected, function($a) { return !$a->followup; });
         return $model;
@@ -376,6 +378,10 @@ final class summary_data {
             ' AND u.deleted = 0 AND u.suspended = 0', $params);
         $members = $DB->get_records_sql('SELECT gm.id, gm.userid, g.id AS groupid, g.courseid, g.name
             FROM {groups_members} gm JOIN {groups} g ON g.id = gm.groupid WHERE gm.userid ' . $in, $params);
+        $membership = [];
+        foreach ($members as $member) {
+            $membership[$member->courseid][$member->userid][$member->groupid] = $member->name;
+        }
         $rows = [];
         foreach ($courses as $course) {
             $allowed = [];
@@ -393,10 +399,9 @@ final class summary_data {
                     continue;
                 }
                 $classes = [];
-                foreach ($members as $member) {
-                    if ($member->userid == $userid && $member->courseid == $course['id'] &&
-                            ($allgroups || isset($allowed[$member->groupid]))) {
-                        $classes[] = $member->name;
+                foreach ($membership[$course['id']][$userid] ?? [] as $groupid => $name) {
+                    if ($allgroups || isset($allowed[$groupid])) {
+                        $classes[] = $name;
                     }
                 }
                 $rows[] = ['name' => fullname($users[$userid]), 'course' => $course['name'],

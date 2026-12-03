@@ -18,7 +18,8 @@ final class summary_export {
             }
         } else {
             foreach ($model[$kind === 'summary' ? 'courses' : 'activities'] as $row) {
-                $values = [$row['companyname'], $kind === 'summary' ? $row['name'] : $row['course']];
+                $values = !empty($model['iomad']) ? [$row['companyname']] : [];
+                $values[] = $kind === 'summary' ? $row['name'] : $row['course'];
                 if ($kind !== 'summary') {
                     $values[] = $row['name'];
                 }
@@ -44,7 +45,10 @@ final class summary_export {
 
     public static function download(array $model, string $kind, array $followup): void {
         $keys = $kind === 'followup' ? ['name', 'course', 'class', 'enrolled'] :
-            ($kind === 'summary' ? ['school', 'course'] : ['school', 'course', 'activity']);
+            ($kind === 'summary' ? ['course'] : ['course', 'activity']);
+        if ($kind !== 'followup' && !empty($model['iomad'])) {
+            array_unshift($keys, 'school');
+        }
         if ($kind !== 'followup') {
             $keys = array_merge($keys, ['participants', 'active', 'completed', 'inprogress', 'notstarted', 'completion', 'score']);
         }

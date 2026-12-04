@@ -1,0 +1,37 @@
+{{! This file is part of Moodle. SPDX-License-Identifier: GPL-3.0-or-later }}
+<div class="mod-seledascorm-report">
+    <header class="tr-heading"><div><span class="tr-muted">{{#str}}drreport, mod_seledascorm{{/str}}</span><h1>{{{name}}}</h1></div>
+        <nav class="tr-tabs" aria-label="{{#str}}trreportnavigation, mod_seledascorm{{/str}}">
+            {{#tabs}}<a href="{{url}}" {{#current}}aria-current="page"{{/current}}>{{label}}</a>{{/tabs}}
+            {{#teacherurl}}<a href="{{teacherurl}}">{{#str}}trteacherreport, mod_seledascorm{{/str}}</a>{{/teacherurl}}
+        </nav>
+    </header>
+    <div class="tr-filters tr-card">
+        <a class="btn btn-outline-secondary" href="{{summaryurl}}">{{#str}}drsummaryexport, mod_seledascorm{{/str}}</a>
+        <a class="btn btn-outline-secondary" href="{{detailurl}}">{{#str}}drdetailexport, mod_seledascorm{{/str}}</a>
+        <span class="tr-muted" title="{{#str}}drmetrictooltip, mod_seledascorm{{/str}}">{{#str}}trlatestattempt, mod_seledascorm{{/str}}</span>
+        <span class="tr-muted" title="{{#str}}drprivacytooltip, mod_seledascorm{{/str}}">{{#str}}dranonymous, mod_seledascorm{{/str}}</span>
+    </div>
+    {{#empty}}{{> mod_seledascorm/teacher_state}}{{/empty}}
+    <div class="dr-layout {{#detail}}dr-detail{{/detail}}">
+        {{#detail}}<aside class="tr-card dr-menu" aria-label="{{#str}}drquestions, mod_seledascorm{{/str}}">
+            {{#questionmenu}}<a href="{{url}}" {{#current}}aria-current="page"{{/current}}><span>{{title}}</span><strong>{{accuracy}}</strong></a>{{/questionmenu}}
+            {{{menupaging}}}
+        </aside>{{/detail}}
+        <div>
+            {{#detail}}<h2>{{question}}</h2>{{/detail}}
+            <div class="tr-cards">{{#cards}}<section class="tr-card tr-kpi"><span>{{label}}</span><strong>{{value}}</strong></section>{{/cards}}</div>
+            <div class="tr-charts">{{#charts}}<section class="tr-card" aria-label="{{title}}"><h2>{{title}}</h2>{{{html}}}</section>{{/charts}}</div>
+            {{#tables}}{{> mod_seledascorm/designer_table}}{{/tables}}
+            {{#technical}}
+                <a class="btn btn-outline-secondary" href="{{eventsurl}}">{{#str}}dreventexport, mod_seledascorm{{/str}}</a>
+                <details class="tr-card"><summary title="{{#str}}drrawtooltip, mod_seledascorm{{/str}}">{{#str}}drraw, mod_seledascorm{{/str}}</summary>
+                    {{#rawtable}}{{> mod_seledascorm/designer_table}}{{/rawtable}}
+                </details>
+                <details class="tr-card"><summary>{{#str}}drpackage, mod_seledascorm{{/str}}</summary><dl>
+                    {{#package}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/package}}
+                </dl></details>
+            {{/technical}}
+        </div>
+    </div>
+</div>

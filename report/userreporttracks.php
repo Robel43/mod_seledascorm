@@ -43,7 +43,7 @@ $cm = get_coursemodule_from_id('seledascorm', $id, 0, false, MUST_EXIST);
 $course = get_course($cm->course);
 $seledascorm = $DB->get_record('seledascorm', array('id' => $cm->instance), '*', MUST_EXIST);
 $user = $DB->get_record('user', array('id' => $userid), implode(',', \core_user\fields::get_picture_fields()), MUST_EXIST);
-$selsco = $DB->get_record('seledascorm_scoes', array('id' => $scoid), '*', MUST_EXIST);
+$selsco = $DB->get_record('seledascorm_scoes', array('id' => $scoid, 'seledascorm' => $seledascorm->id), '*', MUST_EXIST);
 
 $PAGE->set_url($url);
 // END of url setting + data buildup.
@@ -51,7 +51,7 @@ $PAGE->set_url($url);
 // Checking login +logging +getting context.
 require_login($course, false, $cm);
 $contextmodule = context_module::instance($cm->id);
-require_capability('mod/seledascorm:viewreport', $contextmodule);
+\mod_seledascorm\local\report_access::require_technical($contextmodule);
 
 // Check user has group access.
 if (!groups_user_groups_visible($course, $userid, $cm)) {

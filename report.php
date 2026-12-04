@@ -37,6 +37,15 @@ $course = $DB->get_record('course', array('id' => $cm->course), '*', MUST_EXIST)
 $seledascorm = $DB->get_record('seledascorm', array('id' => $cm->instance), '*', MUST_EXIST);
 
 $contextmodule = context_module::instance($cm->id);
+require_login($course, false, $cm);
+if (!has_capability('mod/seledascorm:viewreport', $contextmodule) &&
+        has_capability('mod/seledascorm:viewdesignanalytics', $contextmodule)) {
+    redirect(new moodle_url('/mod/seledascorm/designer.php', ['id' => $id]));
+}
+if ($mode === '' || $mode === 'basic' || !\mod_seledascorm\local\report_access::technical($contextmodule)) {
+    redirect(new moodle_url('/mod/seledascorm/teacher.php', ['id' => $id]));
+}
+\mod_seledascorm\local\report_access::require_technical($contextmodule);
 $reportlist = seledascorm_report_list($contextmodule);
 
 $url = new moodle_url('/mod/seledascorm/report.php');

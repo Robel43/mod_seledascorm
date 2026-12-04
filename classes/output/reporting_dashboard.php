@@ -260,7 +260,7 @@ final class reporting_dashboard {
     }
     private static function learner_tabs(array $m): string {
         $tab=$m['filters']['tab']??'answers';$h='<nav class="sd-tabs sd-learner-tabs" aria-label="'.self::r('learnersections').'">';
-        foreach(['answers','attempts','technical']as $key)$h.='<a'.($key===$tab?' aria-current="page"':'').' href="'.self::url($m,['tab'=>$key,'diagnostics'=>0]).'">'.self::r($key).'</a>';
+        foreach(array_merge(['answers','attempts'], has_capability('mod/seledascorm:viewtechnical', \context_module::instance($m['filters']['id'])) ? ['technical'] : [])as $key)$h.='<a'.($key===$tab?' aria-current="page"':'').' href="'.self::url($m,['tab'=>$key,'diagnostics'=>0]).'">'.self::r($key).'</a>';
         $h.='</nav>';
         return $h.($tab==='attempts'?self::attempts_tab($m):($tab==='technical'?self::technical_tab($m):self::answers_tab($m)));
     }

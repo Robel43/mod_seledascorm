@@ -1,0 +1,47 @@
+{{! This file is part of Moodle. SPDX-License-Identifier: GPL-3.0-or-later }}
+<a href="{{backurl}}">{{#str}}trbacklearners, mod_seledascorm{{/str}}</a>
+<section class="tr-card tr-result">
+    <div class="tr-ring" role="img" aria-label="{{#str}}trscore, mod_seledascorm{{/str}}: {{personscore}}" style="--tr-score:{{ring}}%"><strong>{{personscore}}</strong></div>
+    <div><h2>{{personname}}</h2><span class="tr-chip">{{personstatus}}</span>
+        {{#personhelp}}<span class="tr-chip tr-warning">{{#str}}trneedshelp, mod_seledascorm{{/str}}</span>{{/personhelp}}
+        <dl class="tr-metrics">
+            <div><dt>{{gradelabel}}</dt><dd>{{reportedgrade}}</dd></div>
+            <div><dt>{{#str}}trclassaverage, mod_seledascorm{{/str}}</dt><dd>{{classaverage}}</dd></div>
+            <div><dt>{{#str}}trtime, mod_seledascorm{{/str}}</dt><dd>{{persontime}}</dd></div>
+            <div><dt>{{#str}}trattempts, mod_seledascorm{{/str}}</dt><dd>{{attemptcount}}</dd></div>
+            <div><dt>{{#str}}trlastactive, mod_seledascorm{{/str}}</dt><dd>{{personlast}}</dd></div>
+        </dl>
+    </div>
+    {{#hasattempts}}<form method="get" class="tr-attempt">
+        <input type="hidden" name="id" value="{{cmid}}"><input type="hidden" name="screen" value="learner">
+        <input type="hidden" name="learner" value="{{filters.learner}}"><input type="hidden" name="group" value="{{filters.group}}">
+        <label for="tr-attempt">{{#str}}trattempt, mod_seledascorm{{/str}}</label>
+        <select id="tr-attempt" name="attempt" class="custom-select">{{#attempts}}<option value="{{number}}" {{#selected}}selected{{/selected}}>{{number}}</option>{{/attempts}}</select>
+        <button class="btn btn-primary" type="submit">{{#str}}trapply, mod_seledascorm{{/str}}</button>
+    </form>{{/hasattempts}}
+</section>
+<section class="tr-card">
+    <h2>{{#str}}trresultsbypage, mod_seledascorm{{/str}}</h2>
+    {{#pagegroups}}<div class="tr-page-result"><strong>{{name}}</strong><span>{{status}} · {{time}}</span>
+        {{#hascounts}}<div class="tr-marker-wrap">{{> mod_seledascorm/teacher_stack}}
+            {{#hasaverage}}<span class="tr-marker" style="inset-inline-start:{{marker}}%" aria-hidden="true"></span>{{/hasaverage}}
+        </div>{{/hascounts}}{{^hascounts}}<span class="tr-muted">{{#str}}trnotracking, mod_seledascorm{{/str}}</span>{{/hascounts}}<span class="tr-muted">{{#str}}trclassaverage, mod_seledascorm{{/str}}: {{average}}</span>
+    </div>{{/pagegroups}}
+</section>
+<section class="tr-card">
+    <h2>{{#str}}trquestions, mod_seledascorm{{/str}}</h2>
+    <nav class="tr-tabs" aria-label="{{#str}}transwerfilter, mod_seledascorm{{/str}}">
+        {{#questionfilters}}<a href="{{url}}" {{#current}}aria-current="page"{{/current}}>{{label}}</a>{{/questionfilters}}
+    </nav>
+    {{#pagegroups}}<details class="tr-page" {{#open}}open{{/open}}><summary>{{name}}</summary>
+        <table class="tr-table"><caption class="sr-only">{{name}}</caption><thead><tr>
+            <th scope="col">{{#str}}trquestion, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trtheiranswer, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}trcorrectanswer, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trresult, mod_seledascorm{{/str}}</th>
+        </tr></thead><tbody>{{#rows}}<tr>
+            <th scope="row">{{question}}</th><td data-label="{{#str}}trtheiranswer, mod_seledascorm{{/str}}">{{response}}</td>
+            <td data-label="{{#str}}trcorrectanswer, mod_seledascorm{{/str}}">{{expected}}</td>
+            <td data-label="{{#str}}trresult, mod_seledascorm{{/str}}"><span class="tr-chip tr-status-{{state}}"><span aria-hidden="true">{{icon}}</span> {{result}}</span></td>
+        </tr>{{/rows}}{{^rows}}<tr><td colspan="4">{{#str}}trnomatches, mod_seledascorm{{/str}}</td></tr>{{/rows}}</tbody></table>
+    {{{paging}}}</details>{{/pagegroups}}
+    {{{notracking}}}
+</section>

@@ -2157,6 +2157,11 @@ function seledascorm_extend_settings_navigation(settings_navigation $settings, n
         $page = $settings->get_page();
     }
 
+    if (has_capability('mod/seledascorm:viewdesignanalytics', $page->cm->context)) {
+        $url = new moodle_url('/mod/seledascorm/designer.php', ['id' => $page->cm->id]);
+        $seledascormnode->add(get_string('drreport', 'mod_seledascorm'), $url,
+            navigation_node::TYPE_CUSTOM, null, 'seledascormdesignerreport');
+    }
     if (has_capability('mod/seledascorm:viewreport', $page->cm->context)) {
         $url = new moodle_url('/mod/seledascorm/report.php', ['id' => $page->cm->id]);
         $seledascormnode->add(get_string("reports", "mod_seledascorm"), $url, navigation_node::TYPE_CUSTOM, null, 'seledascormreport');

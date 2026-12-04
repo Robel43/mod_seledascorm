@@ -31,10 +31,10 @@ final class report_view {
         return ['value'=>$insights && $n < self::MIN_SAMPLE ? null : $value, 'n'=>$n, 'small'=>$n < self::MIN_SAMPLE];
     }
     public static function score_bins(array $people): array {
-        $bins = array_fill_keys(['<50','50–59','60–69','70–79','80–89','90–100'], 0);
+        $bins = array_fill_keys(['<40','40–54','55–69','70–84','85–100'], 0);
         foreach ($people as $person) {
             if ($person['percent'] === null || ($person['grading'] ?? '') === 'completion') continue;
-            $v=$person['percent']; $key=$v<50?'<50':($v<60?'50–59':($v<70?'60–69':($v<80?'70–79':($v<90?'80–89':'90–100'))));
+            $v=$person['percent']; $key=$v<40?'<40':($v<55?'40–54':($v<70?'55–69':($v<85?'70–84':'85–100')));
             $bins[$key]++;
         }
         return $bins;
@@ -110,7 +110,7 @@ final class report_view {
         return $out;
     }
     public static function comparison(array $items): array {
-        $ids=[];$participations=0;$questions=[];$pages=[];$bins=array_fill_keys(['<50','50–59','60–69','70–79','80–89','90–100'],0);
+        $ids=[];$participations=0;$questions=[];$pages=[];$bins=array_fill_keys(['<40','40–54','55–69','70–84','85–100'],0);
         foreach ($items as $item) {
             $d=$item['data'];$participations+=$d['roster'];
             foreach ($d['learners'] as $id=>$person) $ids[$id]=true;

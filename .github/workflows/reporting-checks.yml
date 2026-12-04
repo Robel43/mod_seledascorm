@@ -51,6 +51,8 @@ jobs:
           php -l classes/local/report_navigation.php
           php -l classes/local/report_role_setting.php
           php -l classes/local/report_audience_setting.php
+          php -l classes/local/report_cohort.php
+          php -l classes/local/report_grading.php
           php -l settings.php
           php -l classes/output/reporting_dashboard.php
           php -l classes/hook_callbacks.php
@@ -145,6 +147,7 @@ jobs:
           vendor/bin/phpunit mod/seledascorm/tests/local/teacher_data_test.php
           vendor/bin/phpunit mod/seledascorm/tests/local/designer_data_test.php
           vendor/bin/phpunit mod/seledascorm/tests/local/summary_data_test.php
+          vendor/bin/phpunit mod/seledascorm/tests/local/report_accuracy_test.php
       - name: Native teacher browser and screenshot checks
         if: matrix.platform == 'moodle'
         env:

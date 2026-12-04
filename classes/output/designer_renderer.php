@@ -112,6 +112,7 @@ class designer_renderer extends \plugin_renderer_base {
                 $data['menupaging'] = $this->output->paging_bar(count($rows), $menupage, 50,
                     new \moodle_url(self::url($filters, ['page' => 0])), 'questionpage');
                 $data['cards'] = [['label' => self::text('accuracy'), 'value' => teacher_renderer::percent($q['accuracy'])],
+                    ['label' => self::text('answerrate'), 'value' => teacher_renderer::percent($q['answerrate'])],
                     ['label' => self::text('answers'), 'value' => count($q['rows'])],
                     ['label' => self::text('avgtime'), 'value' => teacher_renderer::duration($q['ms'])]];
                 $split = [];

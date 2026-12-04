@@ -13,7 +13,7 @@ $period = optional_param('period', -1, PARAM_INT);
 $page = max(0, optional_param('page', 0, PARAM_INT));
 $download = optional_param('download', '', PARAM_ALPHA);
 if (!in_array($tab, ['overview', 'courses', 'schools', 'followup'], true) ||
-        !in_array($period, [-1, 0, 30, 56, 90, 365], true) ||
+        !in_array($period, [-1, 0, 30, 56, 90, 180, 365], true) ||
         !in_array($download, ['', 'summary', 'detail', 'followup'], true)) {
     throw new invalid_parameter_exception();
 }
@@ -32,7 +32,7 @@ try {
     }
     $scope = \mod_seledascorm\local\summary_access::scope($mode, $company);
     $mode = $scope['mode'];
-    $period = $period < 0 ? ($mode === 'school' ? 56 : 30) : $period;
+    $period = $period < 0 ? ($mode === 'school' ? 56 : 180) : $period;
     $end = time();
     $start = $period ? $end - $period * DAYSECS + 1 : 0;
     $filters = compact('mode', 'tab', 'company', 'course', 'period', 'page', 'start', 'end');

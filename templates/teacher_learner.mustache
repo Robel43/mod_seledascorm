@@ -5,6 +5,7 @@
     <div><h2>{{personname}}</h2><span class="tr-chip">{{personstatus}}</span>
         {{#personhelp}}<span class="tr-chip tr-warning">{{#str}}trneedshelp, mod_seledascorm{{/str}}</span>{{/personhelp}}
         <dl class="tr-metrics">
+            <div><dt>{{gradelabel}}</dt><dd>{{reportedgrade}}</dd></div>
             <div><dt>{{#str}}trclassaverage, mod_seledascorm{{/str}}</dt><dd>{{classaverage}}</dd></div>
             <div><dt>{{#str}}trtime, mod_seledascorm{{/str}}</dt><dd>{{persontime}}</dd></div>
             <div><dt>{{#str}}trattempts, mod_seledascorm{{/str}}</dt><dd>{{attemptcount}}</dd></div>

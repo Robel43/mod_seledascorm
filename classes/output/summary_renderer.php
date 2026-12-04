@@ -17,7 +17,7 @@ class summary_renderer extends \plugin_renderer_base {
         return (new \moodle_url('/mod/seledascorm/analytics.php', array_replace($filters, $changes)))->out(false);
     }
 
-    private function chart(string $title, array $labels, array $values, bool $line = false): array {
+    private function chart(string $title, array $labels, array $values, bool $line = false, bool $percent = false): array {
         $chart = $line ? new \core\chart_line() : new \core\chart_bar();
         if (!$line) {
             $chart->set_horizontal(true);
@@ -26,8 +26,8 @@ class summary_renderer extends \plugin_renderer_base {
         $chart->set_labels($labels);
         $series = new \core\chart_series($title, $values);
         // Core's HTML fallback reads series labels; preserve missing data as an em dash.
-        $series->set_labels(array_map(function($v) use ($line) {
-            return $v === null ? '—' : format_float($v, $line ? 0 : 1) . ($line ? '' : '%');
+        $series->set_labels(array_map(function($v) use ($line, $percent) {
+            return $v === null ? '—' : format_float($v, $line && !$percent ? 0 : 1) . ($line && !$percent ? '' : '%');
         }, $values));
         $series->set_colors(['#1F5FBF']);
         $chart->add_series($series);
@@ -57,7 +57,7 @@ class summary_renderer extends \plugin_renderer_base {
             'tenant' => $scope['companyname'], 'tabs' => [], 'cards' => [], 'charts' => [], 'tables' => [],
             'summaryurl' => self::url($filters, ['download' => 'summary']),
             'detailurl' => self::url($filters, ['download' => 'detail']), 'filters' => $filters,
-            'iomad' => $scope['iomad'], 'schoolfilter' => $management && $scope['iomad'], 'shared' => $model['shared']];
+            'iomad' => $scope['iomad'], 'schoolfilter' => $management && $scope['iomad'], 'shared' => $model['shared'], 'withheld' => !empty($model['withheld'])];
         foreach (['overview', 'schools', 'courses', 'followup'] as $tab) {
             if (($tab === 'schools' && (!$management || !$scope['iomad'])) || ($tab === 'followup' && !$model['followup'])) {
                 continue;
@@ -80,7 +80,7 @@ class summary_renderer extends \plugin_renderer_base {
         $data['courses'] = array_values($courses);
         $data['companies'] = array_values($companies);
         $data['periods'] = [];
-        foreach ([30, 56, 90, 365, 0] as $period) {
+        foreach ([30, 56, 90, 180, 365, 0] as $period) {
             $data['periods'][] = ['value' => $period, 'label' => self::text('period' . $period),
                 'selected' => $period === $filters['period']];
         }
@@ -100,7 +100,7 @@ class summary_renderer extends \plugin_renderer_base {
             $history = $management ? $model['months'] : $model['weeks'];
             if (array_filter($history, function($v) { return $v !== null; })) {
                 $data['charts'][] = $this->chart(self::text($management ? 'monthly' : 'weekly'),
-                    array_keys($history), array_values($history), true);
+                    array_keys($history), array_values($history), true, $management);
             }
             $rank = $management && $scope['iomad'] ? $model['companies'] : $model['courses'];
             $rank = array_values(array_filter($rank, function($r) { return !$r['small'] && $r['completion'] !== null; }));

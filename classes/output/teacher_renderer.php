@@ -139,7 +139,7 @@ class teacher_renderer extends \plugin_renderer_base {
             $data['charts'][] = $this->chart(self::text('distribution'), array_map(function($n) {
                 return self::text('band' . $n);
             }, range(0, 4)), teacher_data::bins($people));
-            $hardest = array_slice(array_filter($model['questions'], function($q) { return $q['accuracy'] !== null; }), 0, 5);
+            $hardest = array_slice(array_filter($model['questions'], function($q) { return $q['accuracy'] !== null && $q['assessed'] >= 5; }), 0, 5);
             if ($hardest) {
                 $data['charts'][] = $this->chart(self::text('hardest'), array_values(array_column($hardest, 'question')),
                     array_values(array_column($hardest, 'accuracy')), 'bar', true);
@@ -152,7 +152,7 @@ class teacher_renderer extends \plugin_renderer_base {
                 $total[$key] += $q[$key];
             }
             $data['questions'][] = ['question' => $q['question'], 'page' => $q['page'],
-                'percent' => self::percent($q['accuracy']), 'width' => $q['accuracy'] ?? 0,
+                'answerrate' => self::percent($q['answerrate']), 'assessed' => $q['assessed'], 'percent' => self::percent($q['accuracy']), 'width' => $q['accuracy'] ?? 0,
                 'common' => $q['common'] ?? '—', 'share' => self::percent($q['share']), 'review' => count($q['review']),
                 'url' => self::url($filters, ['screen' => 'learners', 'question' => $q['key'], 'page' => 0, 'search' => '', 'state' => ''])];
         }
@@ -184,6 +184,8 @@ class teacher_renderer extends \plugin_renderer_base {
         $person = $model['person'];
         $attempt = $person['attempts'][$model['attempt']] ?? null;
         $data = ['personname' => $person['name'], 'personscore' => self::percent($attempt['percent'] ?? null),
+            'reportedgrade' => self::percent($person['percent']),
+            'gradelabel' => self::text(!empty($person['gradebook']) ? 'gradebook' : 'configuredgrade'),
             'ring' => $attempt['percent'] ?? 0, 'personstatus' => self::text($attempt['status'] ?? 'notstarted'),
             'personhelp' => $attempt && $attempt['percent'] !== null && $attempt['percent'] < $threshold,
             'classaverage' => self::percent($model['learning']['average']), 'attemptcount' => $person['attemptcount'],

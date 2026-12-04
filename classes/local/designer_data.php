@@ -42,13 +42,12 @@ final class designer_data {
         foreach ($pages as $id => $page) {
             $catalogues[$id] = timhirt_reporting::packagecatalog($cm->context, $activity, $id);
         }
-        $ids = $DB->get_fieldset_sql('SELECT DISTINCT t.userid FROM {seledascorm_scoes_track} t
-            JOIN {user} u ON u.id = t.userid WHERE t.seledascormid = :activity AND u.deleted = 0',
-            ['activity' => $activity->id]);
+        [$cohort, $cohortparams] = report_cohort::sql($cm);
+        $ids = $DB->get_fieldset_sql('SELECT r.id FROM (' . $cohort . ') r', $cohortparams);
         $codes = self::codes($ids, $activity->id, get_site_identifier());
         $records = $DB->get_recordset_sql('SELECT t.* FROM {seledascorm_scoes_track} t
-            JOIN {user} u ON u.id = t.userid WHERE t.seledascormid = :activity AND u.deleted = 0
-            ORDER BY t.userid, t.attempt, t.scoid, t.id', ['activity' => $activity->id]);
+            JOIN {user} u ON u.id = t.userid WHERE t.seledascormid = :activity AND u.deleted = 0 AND t.userid IN (SELECT r.id FROM (' . $cohort . ') r)
+            ORDER BY t.userid, t.attempt, t.scoid, t.id', ['activity' => $activity->id] + $cohortparams);
         try {
             return self::project($records, $pages, $catalogues, $codes, $technical);
         } finally {
@@ -151,7 +150,7 @@ final class designer_data {
                         'block' => $row['block'], 'action' => 'answer', 'value' => $row['response'], 'time' => null];
                 }
                 $answers[$key][] = ['learner' => $code, 'attempt' => $number, 'question' => $row['prompt'],
-                    'page' => $pages[$row['scoid']]->title, 'type' => $row['type'], 'response' => $row['response'],
+                    'page' => $pages[$row['scoid']]->title, 'scoid' => (int)$row['scoid'], 'type' => $row['type'], 'response' => $row['response'],
                     'expected' => $row['correct'], 'credit' => $row['graded'] ? $row['credit'] : null,
                     'ms' => $latencies[$row['scoid']][$row['index']] ?? null,
                     'try' => $row['activityAttempt'] ?: null,
@@ -177,9 +176,10 @@ final class designer_data {
                     if ($event['action'] !== 'answer') {
                         continue;
                     }
+                    $reach[$block['scoid']] = true;
                     $key = hash('sha256', $block['scoid'] . ':custom:' . json_encode([$block['id'], $event['label']]));
                     $answers[$key][] = ['learner' => $code, 'attempt' => $number, 'question' => $event['label'],
-                        'page' => $pages[$block['scoid']]->title, 'type' => 'custom', 'response' => $event['value'],
+                        'page' => $pages[$block['scoid']]->title, 'scoid' => (int)$block['scoid'], 'type' => 'custom', 'response' => $event['value'],
                         'expected' => $event['expected'] ?? '',
                         'credit' => ['correct' => 1, 'incorrect' => 0][$event['result'] ?? ''] ?? null,
                         'ms' => null, 'options' => []];
@@ -210,13 +210,16 @@ final class designer_data {
             $batch[] = $record;
         }
         $consume($batch);
+        foreach ($codes as $code) {
+            if (!isset($latest[$code])) $latest[$code] = ['answers' => [], 'reach' => [], 'blocks' => []];
+        }
         $questions = [];
         foreach ($universe as $key => $definition) {
             $questions[$key] = ['key' => $key, 'question' => $definition['question'], 'page' => $definition['page'],
                 'type' => $definition['type'] ?? 'performance', 'rows' => [], 'options' => $definition['options'] ?? [],
                 'correct' => 0, 'submitted' => 0,
                 'firstcredits' => [], 'retrycredits' => [], 'times' => [], 'split' => [],
-                'assessable' => !empty($definition['assessable']), 'unassessed' => 0];
+                'assessable' => !empty($definition['assessable']), 'unassessed' => 0, 'scoid' => $definition['scoid']];
         }
         foreach ($latest as $person) {
             foreach ($person['answers'] as $key => $rows) {
@@ -224,7 +227,7 @@ final class designer_data {
                 if (!isset($questions[$key])) {
                     $questions[$key] = ['key' => $key, 'question' => $last['question'], 'page' => $last['page'],
                         'rows' => [], 'correct' => 0, 'submitted' => 0, 'firstcredits' => [], 'retrycredits' => [],
-                        'times' => [], 'split' => [], 'assessable' => false, 'unassessed' => 0];
+                        'times' => [], 'split' => [], 'assessable' => false, 'unassessed' => 0, 'scoid' => $last['scoid']];
                 }
                 $q = &$questions[$key];
                 $q['type'] = $last['type'];
@@ -253,13 +256,15 @@ final class designer_data {
         foreach ($questions as &$q) {
             usort($q['rows'], function($a, $b) { return [$a['learner'], $a['try']] <=> [$b['learner'], $b['try']]; });
             $graded = count($q['firstcredits']);
-            $denominator = count($latest) - $q['unassessed'];
+            $q['reached'] = count(array_filter($latest, function($person) use ($q) { return !empty($person['reach'][$q['scoid']]); }));
+            $denominator = $q['submitted'] - $q['unassessed'];
             $q['accuracy'] = $q['assessable'] && $denominator ? 100.0 * $q['correct'] / $denominator : null;
             $q['first'] = $graded ? 100.0 * count(array_filter($q['firstcredits'], function($v) { return $v == 1; })) / $graded : null;
             $q['retry'] = $q['retrycredits'] ? 100.0 * count(array_filter($q['retrycredits'], function($v) { return $v == 1; })) /
                 count($q['retrycredits']) : null;
             $q['ms'] = $q['times'] ? array_sum($q['times']) / count($q['times']) : null;
-            $q['skipped'] = $latest ? 100 * (count($latest) - $q['submitted']) / count($latest) : null;
+            $q['answerrate'] = $q['reached'] ? 100 * $q['submitted'] / $q['reached'] : null;
+            $q['skipped'] = $q['reached'] ? 100 * max(0, $q['reached'] - $q['submitted']) / $q['reached'] : null;
             $q['wrongmax'] = $q['split'] ? max(array_column($q['split'], 'wrong')) : 0;
             $q['flags'] = designer_rules::flags($q);
             unset($q['times'], $q['firstcredits'], $q['retrycredits']);

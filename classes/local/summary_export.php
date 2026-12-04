@@ -32,6 +32,7 @@ final class summary_export {
                             format_float($row['completion'], 1) . '%', $row['average'] === null ? '—' :
                             format_float($row['average'], 1) . '%']);
                 }
+                $values[] = !empty($model['withheld']) ? get_string('srwithheld', 'mod_seledascorm') : '';
                 $rows[] = $values;
             }
         }
@@ -50,7 +51,7 @@ final class summary_export {
             array_unshift($keys, 'school');
         }
         if ($kind !== 'followup') {
-            $keys = array_merge($keys, ['participants', 'active', 'completed', 'inprogress', 'notstarted', 'completion', 'score']);
+            $keys = array_merge($keys, ['participants', 'active', 'completed', 'inprogress', 'notstarted', 'completion', 'score', 'coverage']);
         }
         $headers = array_map(function($key) { return get_string('sr' . $key, 'mod_seledascorm'); }, $keys);
         \core\dataformat::download_data('seleda-' . $kind, 'csv', $headers,

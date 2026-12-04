@@ -35,7 +35,11 @@ $missing = reset($completed);
 check($missing['state'] === 'unanswered' && $missing['credit'] === null, 'Unanswered is not a fabricated zero grade');
 $questions = teacher_data::aggregate($universe, [1 => $answers], [1, 2]);
 $q = reset($questions);
-check($q['accuracy'] === 50 && $q['correct'] === 1 && $q['unanswered'] === 1 && $q['review'] === [2], 'Question denominator and review list');
+check($q['accuracy'] === 100 && $q['correct'] === 1 && $q['unanswered'] === 0 && $q['review'] === [], 'Not-started people must not depress assessed accuracy or enter the review list');
+$reached = teacher_data::aggregate($universe, [1 => $answers], [1, 2],
+    [2 => ['latest' => 1, 'attempts' => [1 => ['reached' => [7 => true]]]]]);
+$rq = reset($reached);
+check($rq['accuracy'] === 100 && $rq['answerrate'] === 50 && $rq['review'] === [2], 'Reached-but-unanswered differs from assessed accuracy');
 $neutral = $answers;
 $key = array_key_first($neutral);
 $neutral[$key]['credit'] = null;

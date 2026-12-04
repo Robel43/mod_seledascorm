@@ -29,10 +29,10 @@
     <section class="tr-card"><h2>{{#str}}trworstfirst, mod_seledascorm{{/str}}</h2>
         <table class="tr-table"><caption class="sr-only">{{#str}}trquestions, mod_seledascorm{{/str}}</caption><thead><tr>
             <th scope="col">{{#str}}trquestion, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trpage, mod_seledascorm{{/str}}</th>
-            <th scope="col">{{#str}}trpercentcorrect, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trcommonwrong, mod_seledascorm{{/str}}</th>
+            <th scope="col">{{#str}}transwerrate, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trpercentcorrect, mod_seledascorm{{/str}}</th><th scope="col">{{#str}}trcommonwrong, mod_seledascorm{{/str}}</th>
             <th scope="col">{{#str}}trtoreview, mod_seledascorm{{/str}}</th>
         </tr></thead><tbody>{{#questions}}<tr><th scope="row">{{question}}</th><td data-label="{{#str}}trpage, mod_seledascorm{{/str}}">{{page}}</td>
-            <td data-label="{{#str}}trpercentcorrect, mod_seledascorm{{/str}}">{{percent}}<span class="tr-scorebar" aria-hidden="true"><i style="width:{{width}}%"></i></span></td>
+            <td data-label="{{#str}}transwerrate, mod_seledascorm{{/str}}">{{answerrate}}</td><td data-label="{{#str}}trpercentcorrect, mod_seledascorm{{/str}}">{{percent}}<span class="tr-scorebar" aria-hidden="true"><i style="width:{{width}}%"></i></span><span class="tr-muted">{{assessed}} {{#str}}trassessedsubmissions, mod_seledascorm{{/str}}</span></td>
             <td data-label="{{#str}}trcommonwrong, mod_seledascorm{{/str}}">{{common}} <span class="tr-muted">{{share}}</span></td>
             <td data-label="{{#str}}trtoreview, mod_seledascorm{{/str}}"><a href="{{url}}">{{review}}</a></td></tr>{{/questions}}</tbody></table>
         {{{questionpaging}}}{{{notracking}}}

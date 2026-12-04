@@ -208,7 +208,7 @@ final class designer_data_test extends \advanced_testcase {
             'element' => 'cmi.core.lesson_status', 'value' => 'not attempted'];
         $model = designer_data::project($records, $pages, [], [72 => 'ABCDE'], false);
         $q = array_values(array_filter($model['questions'], function($q) { return $q['question'] === 'Never answered'; }))[0];
-        $this->assertSame(0.0, $q['accuracy']);
+        $this->assertNull($q['accuracy']);
         $this->assertNull($q['first']);
         $this->assertContains('oftenskipped', $q['flags']);
         $this->assertSame(0, $model['flow'][1]['reached']);

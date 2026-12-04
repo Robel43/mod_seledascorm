@@ -146,11 +146,13 @@ final class reporting_dashboard {
         require_capability('mod/seledascorm:viewreport', $cm->context);
         self::$roles=[];
         [$groups, $where, $params] = self::group_scope($cm, $group);
+        [$cohort, $cohortparams] = report_cohort::sql($cm, $group, false);
+        $params += $cohortparams;
         $params['activity'] = $activity->id;
         $namefields = \core_user\fields::get_name_fields();
         $fields = implode(', ', array_map(function($name) { return 'u.' . $name; }, $namefields));
         $tracks = $DB->get_recordset_sql('SELECT t.*, ' . $fields . ' FROM {seledascorm_scoes_track} t
-                JOIN {user} u ON u.id = t.userid WHERE t.seledascormid = :activity AND u.deleted = 0' . $where . '
+                JOIN {user} u ON u.id = t.userid WHERE t.seledascormid = :activity AND u.deleted = 0 AND t.userid IN (SELECT r.id FROM (' . $cohort . ') r)' . $where . '
                 ORDER BY t.userid, t.attempt, t.scoid, t.id', $params);
         $pages = $DB->get_records('seledascorm_scoes', ['seledascorm' => $activity->id], 'sortorder, id');
         try {
@@ -163,7 +165,7 @@ final class reporting_dashboard {
         }
         // A date/block filter selects recorded attempts, not the entire enrolled class.
         $restricted = !empty($options['fromts']) || !empty($options['tots']) || !empty($options['block']) || !empty($options['type']);
-        $result['learning'] = $insights->report($restricted ? [] : self::roster($cm, $group, $options));
+        $result['learning'] = report_grading::apply($insights->report($restricted ? [] : self::roster($cm, $group, $options)), $activity);
         $result['learning']['recordedonly'] = $restricted;
         $result['groups'] = $groups;
         return $result;
@@ -174,10 +176,9 @@ final class reporting_dashboard {
         global $DB;
         require_capability('mod/seledascorm:viewreport', $cm->context);
         [, $where, $params] = self::group_scope($cm, $group);
-        [$enrolledsql, $enrolledparams] = get_enrolled_sql($cm->context, 'mod/seledascorm:savetrack', 0, true);
-        $users = $DB->get_records_sql('SELECT u.* FROM {user} u JOIN (' . $enrolledsql . ') e ON e.id = u.id
-            WHERE u.deleted = 0 AND u.suspended = 0' . str_replace('t.userid', 'u.id', $where),
-            array_merge($enrolledparams, $params));
+        [$cohort, $cohortparams] = report_cohort::sql($cm, $group);
+        $users = $DB->get_records_sql('SELECT u.* FROM {user} u WHERE u.id IN
+            (SELECT r.id FROM (' . $cohort . ') r)', $cohortparams);
         foreach ($users as $id => $user) {
             $user->dashboardrole = self::user_role($cm,(int)$id);
             $user->dashboardstaff = $user->dashboardrole !== 'learner';
@@ -314,6 +315,9 @@ final class reporting_dashboard {
     /** Compact full-history aggregates for one opened learner, never all learners' event histories. */
     public static function person_metrics($activity,$cm,int $userid,array $pages,int $group=0): array {
         global $DB;
+        [$eligible, $eligibleparams] = report_cohort::sql($cm, $group);
+        if (!$DB->record_exists_sql('SELECT r.id FROM (' . $eligible . ') r WHERE r.id=:eligibleuser',
+                $eligibleparams + ['eligibleuser' => $userid])) throw new \moodle_exception('nopermissiontoshow');
         require_capability('mod/seledascorm:viewreport',$cm->context);
         [, $where, $params]=self::group_scope($cm,$group);
         $params+=['activity'=>$activity->id,'learner'=>$userid];
@@ -332,6 +336,9 @@ final class reporting_dashboard {
     /** Detailed records remain scoped by activity, learner, attempt and allowed groups. */
     public static function detail($activity, $cm, int $userid, int $attempt, int $group = 0): array {
         global $DB;
+        [$eligible, $eligibleparams] = report_cohort::sql($cm, $group);
+        if (!$DB->record_exists_sql('SELECT r.id FROM (' . $eligible . ') r WHERE r.id=:eligibleuser',
+                $eligibleparams + ['eligibleuser' => $userid])) throw new \moodle_exception('nopermissiontoshow');
         require_capability('mod/seledascorm:viewreport', $cm->context);
         [, $where, $params] = self::group_scope($cm, $group);
         $params += ['activity' => $activity->id, 'learner' => $userid, 'attempt' => $attempt];

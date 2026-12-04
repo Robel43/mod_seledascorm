@@ -18,10 +18,9 @@ final class teacher_data {
         if ($userid && !groups_user_groups_visible(get_course($cm->course), $userid, $cm)) {
             throw new \moodle_exception('nopermissiontoshow');
         }
-        [$enrolled, $enrolparams] = get_enrolled_sql($cm->context, 'mod/seledascorm:savetrack', 0, true);
-        $roster = $DB->get_records_sql('SELECT u.* FROM {user} u JOIN (' . $enrolled . ') e ON e.id = u.id
-            WHERE u.deleted = 0 AND u.suspended = 0' . str_replace('t.userid', 'u.id', $where),
-            array_merge($enrolparams, $params));
+        [$cohort, $cohortparams] = report_cohort::sql($cm, $group);
+        $roster = $DB->get_records_sql('SELECT u.* FROM {user} u WHERE u.id IN
+            (SELECT r.id FROM (' . $cohort . ') r)', $cohortparams);
         $pages = $DB->get_records('seledascorm_scoes', ['seledascorm' => $activity->id], 'sortorder, id');
         $catalogues = [];
         foreach ($pages as $id => $page) {
@@ -31,8 +30,8 @@ final class teacher_data {
         }
         $names = implode(', ', array_map(function($name) { return 'u.' . $name; }, \core_user\fields::get_name_fields()));
         $tracks = $DB->get_recordset_sql('SELECT t.*, ' . $names . ' FROM {seledascorm_scoes_track} t
-            JOIN {user} u ON u.id = t.userid WHERE t.seledascormid = :activity AND u.deleted = 0' . $where . '
-            ORDER BY t.userid, t.attempt, t.scoid, t.id', ['activity' => $activity->id] + $params);
+            JOIN {user} u ON u.id = t.userid WHERE t.seledascormid = :activity AND u.deleted = 0 AND t.userid IN (SELECT r.id FROM (' . $cohort . ') r)' . '
+            ORDER BY t.userid, t.attempt, t.scoid, t.id', ['activity' => $activity->id] + $cohortparams);
         $latest = [];
         $selected = [];
         $selecteduniverse = [];
@@ -82,7 +81,7 @@ final class teacher_data {
             foreach ($insights->observe($stream) as $unused) {
                 // Consume one attempt at a time; never retain raw class events.
             }
-            $learning = $insights->report($roster);
+            $learning = report_grading::apply($insights->report($roster), $activity);
         } finally {
             $tracks->close();
         }
@@ -97,7 +96,7 @@ final class teacher_data {
                 $universe[$key]['assessable'] = $assessable;
             }
         }
-        $questions = self::aggregate($universe, $latest, array_keys($learning['learners']));
+        $questions = self::aggregate($universe, $latest, array_keys($learning['learners']), $learning['learners']);
         $person = $userid ? $learning['learners'][$userid] : null;
         $number = $person ? ($attempt ?: $person['latest']) : 0;
         if ($person && $number && !isset($person['attempts'][$number])) {
@@ -169,7 +168,7 @@ final class teacher_data {
     }
 
     /** Latest submitted answer per question in each participant's latest attempt. */
-    public static function aggregate(array $universe, array $latest, array $people): array {
+    public static function aggregate(array $universe, array $latest, array $people, array $learners = []): array {
         $questions = [];
         foreach ($universe as $key => $definition) {
             foreach ($people as $userid) {
@@ -179,23 +178,31 @@ final class teacher_data {
                 }
             }
             $q = $definition + ['correct' => 0, 'incorrect' => 0, 'unanswered' => 0, 'recorded' => 0,
-                'wrong' => [], 'review' => [], 'credits' => []];
+                'wrong' => [], 'review' => [], 'credits' => [], 'reached' => 0, 'submittedcount' => 0, 'assessed' => 0];
             foreach ($people as $userid) {
                 $answer = self::complete([$key => $definition], $latest[$userid] ?? [])[$key];
                 $state = $answer['state'] === 'partial' ? 'incorrect' : $answer['state'];
-                $q[$state]++;
+                $sco = (int)($definition['scoid'] ?? 0);
+                $person = $learners[$userid] ?? [];
+                $last = $person['attempts'][$person['latest'] ?? 0] ?? [];
+                $reached = !empty($last['reached'][$sco]) || isset($latest[$userid][$key]);
+                $q['reached'] += (int)$reached;
+                $q['submittedcount'] += (int)$answer['submitted'];
+                $q['assessed'] += (int)($answer['submitted'] && $answer['credit'] !== null);
+                if ($state !== 'unanswered' || $reached) $q[$state]++;
                 if ($answer['credit'] !== null) {
                     $q['credits'][] = $answer['credit'];
                 }
-                if ($state === 'incorrect' || $state === 'unanswered') {
+                if ($state === 'incorrect' || ($state === 'unanswered' && $reached)) {
                     $q['review'][] = $userid;
                 }
                 if ($state === 'incorrect') {
                     $q['wrong'][$answer['response']] = ($q['wrong'][$answer['response']] ?? 0) + 1;
                 }
             }
-            $denominator = count($people) - $q['recorded'];
+            $denominator = $q['assessed'];
             $q['accuracy'] = $denominator ? 100 * $q['correct'] / $denominator : null;
+            $q['answerrate'] = $q['reached'] ? 100 * $q['submittedcount'] / $q['reached'] : null;
             arsort($q['wrong']);
             $q['common'] = $q['wrong'] ? array_key_first($q['wrong']) : null;
             $q['share'] = $q['wrong'] && $denominator ? reset($q['wrong']) * 100 / $denominator : null;

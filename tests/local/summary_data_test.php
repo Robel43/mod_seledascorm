@@ -106,7 +106,7 @@ final class summary_data_test extends \advanced_testcase {
         summary_data::facts($a, true);
         $before = $DB->perf_get_queries();
         summary_data::facts($a);
-        $this->assertSame(0, $DB->perf_get_queries() - $before, 'Warm facts must avoid database reads');
+        $this->assertSame(1, $DB->perf_get_queries() - $before, 'Warm facts recheck eligibility but avoid tracking and grade reads');
         $before = $DB->perf_get_queries();
         summary_data::facts($a, true);
         $small = $DB->perf_get_queries() - $before;

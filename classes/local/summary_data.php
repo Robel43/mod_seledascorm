@@ -13,33 +13,18 @@ final class summary_data {
     public static function facts($activity, bool $fresh = false, bool $named = false): array {
         global $DB;
         $cache = \cache::make('mod_seledascorm', 'summary');
-        $key = 'v1a' . $activity->id . 'c' . $activity->company . 't' . (int)$activity->timemodified;
+        $key = 'v2accuracy' . $activity->id . 'c' . $activity->company . 't' . (int)$activity->timemodified;
+        [$cohortsql, $params] = report_cohort::sql($activity->cm, 0, $named, $activity->company);
+        $roster = $DB->get_records_sql($cohortsql, $params);
         if (!$fresh && !$named && ($saved = $cache->get($key)) !== false) {
+            $saved['people'] = array_intersect_key($saved['people'], $roster);
+            foreach ($roster as $id => $person) {
+                $saved['people'][$id] = ($saved['people'][$id] ?? ['attempts' => [], 'gradepercent' => null, 'gradetime' => 0]);
+                $saved['people'][$id]['enrolled'] = (int)$person->enrolled;
+            }
             return $saved;
         }
-        $now = time();
-        [$enrolled, $params] = get_enrolled_sql($activity->cm->context, 'mod/seledascorm:savetrack', 0, true);
-        $params += ['nowstart' => $now, 'nowend' => $now];
-        $tenant = '';
-        if ($activity->company) {
-            $tenant = ' AND EXISTS (SELECT 1 FROM {company_users} cu WHERE cu.userid = u.id
-                AND cu.companyid = :tenant AND cu.suspended = 0)';
-            $params['tenant'] = $activity->company;
-        }
-        $groupwhere = '';
-        if ($named) {
-            [, $groupwhere, $groupparams] = reporting_dashboard::group_scope($activity->cm, 0);
-            $groupwhere = str_replace('t.userid', 'u.id', $groupwhere);
-            $params += $groupparams;
-        }
-        $cohort = ' FROM {user} u JOIN (' . $enrolled . ') eligible ON eligible.id = u.id
-            JOIN {user_enrolments} ue ON ue.userid = u.id JOIN {enrol} e ON e.id = ue.enrolid
-            WHERE e.courseid = :course AND e.status = 0 AND ue.status = 0
-                AND ue.timestart <= :nowstart AND (ue.timeend = 0 OR ue.timeend > :nowend)
-                AND u.deleted = 0 AND u.suspended = 0' . $tenant . $groupwhere;
-        $params['course'] = $activity->course;
-        $roster = $DB->get_records_sql('SELECT u.id, MIN(CASE WHEN ue.timestart > 0 THEN ue.timestart
-            ELSE ue.timecreated END) AS enrolled' . $cohort . ' GROUP BY u.id', $params);
+        $cohort = ' FROM (' . $cohortsql . ') u';
         $pages = $DB->get_records('seledascorm_scoes', ['seledascorm' => $activity->id], 'sortorder, id');
         $trackparams = $params + ['activity' => $activity->id, 'usage' => seleda_usage::PREFIX . '%'];
         // No interaction responses, question catalogues, suspend data or account profile fields are queried.
@@ -90,7 +75,12 @@ final class summary_data {
             foreach ($insights->observe($stream) as $unused) {
                 // Consume an ordered attempt at a time, without retaining the raw stream.
             }
-            $learning = $insights->report();
+            $nameless = [];
+            foreach ($roster as $id => $person) {
+                $nameless[$id] = clone $person;
+                foreach ($fields as $field) $nameless[$id]->$field = '';
+            }
+            $learning = report_grading::apply($insights->report($nameless), $activity);
         } finally {
             $tracks->close();
         }
@@ -108,7 +98,10 @@ final class summary_data {
                     'dates' => $timestamps, 'completedat' => $attempt['status'] === 'completed' &&
                         !empty($completed[$id][$number]) ? max($completed[$id][$number]) : null];
             }
-            $people[$id] = ['enrolled' => (int)$person->enrolled, 'attempts' => $attempts];
+            $people[$id] = ['enrolled' => (int)$person->enrolled, 'attempts' => $attempts,
+                'gradepercent' => $learning['learners'][$id]['percent'] ?? null,
+                'gradetime' => max($learning['learners'][$id]['gradetime'] ?? 0,
+                    $attempts ? max(array_column($attempts, 'last')) : 0)];
         }
         $facts = ['people' => $people];
         if (!$named) {
@@ -126,10 +119,12 @@ final class summary_data {
             }
         }
         if (!$chosen) {
-            return ['status' => 'notstarted', 'score' => null];
+            return ['status' => 'notstarted', 'score' => ($person['gradetime'] ?? PHP_INT_MAX) <= $end ?
+                ($person['gradepercent'] ?? null) : null];
         }
         return ['status' => $chosen['last'] > $end ? 'unknown' : $chosen['status'],
-            'score' => $chosen['last'] > $end ? null : $chosen['percent']];
+            'score' => $chosen['last'] > $end ? null : (array_key_exists('gradepercent', $person) ?
+                (($person['gradetime'] ?? 0) <= $end ? $person['gradepercent'] : null) : $chosen['percent'])];
     }
 
     /** Gather user-level intermediate values privately. Only project() may expose aggregates. */
@@ -229,6 +224,7 @@ final class summary_data {
         $activities = [];
         $companies = [];
         $global = [];
+        $withheld = false;
         foreach ($courses as $course) {
             if (!isset($companies[$course['company']])) {
                 $companies[$course['company']] = ['id' => $course['company'], 'name' => $course['companyname'], 'people' => []];
@@ -236,6 +232,7 @@ final class summary_data {
             $publicpeople = [];
             foreach ($course['activities'] as $activity) {
                 $metric = self::aggregate($activity['people'], $minimum);
+                $withheld = $withheld || $metric['small'];
                 $activities[] = ['id' => $activity['id'], 'name' => $activity['name'], 'course' => $activity['course'],
                     'companyname' => $activity['companyname']] + $metric;
                 if (!$metric['small']) {
@@ -268,11 +265,11 @@ final class summary_data {
         $from = (new \DateTimeImmutable('@' . $end))->setTimezone($timezone);
         for ($i = 7; $i >= 0; $i--) {
             $week = $from->modify('-' . $i . ' weeks')->format('o-W');
-            $weeks[$week] = [];
+            if ($from->modify('-' . $i . ' weeks')->modify('sunday this week')->setTime(23,59,59)->getTimestamp() >= $start) $weeks[$week] = [];
         }
         for ($i = 5; $i >= 0; $i--) {
             $month = $from->modify('first day of this month')->modify('-' . $i . ' months')->format('Y-m');
-            $months[$month] = [];
+            if ($from->modify('first day of this month')->modify('-' . $i . ' months')->modify('last day of this month')->setTime(23,59,59)->getTimestamp() >= $start) $months[$month] = [];
         }
         foreach ($global as $userid => $person) {
             foreach (array_keys($person['dates']) as $date) {
@@ -295,7 +292,7 @@ final class summary_data {
         };
         $summary = self::aggregate($global, $minimum);
         $summary['coursesinuse'] = $summary['small'] ? null : count(array_filter($rows, function($c) { return $c['active'] > 0; }));
-        return ['summary' => $summary, 'courses' => $rows, 'companies' => $companyrows, 'activities' => $activities,
+        return ['withheld' => $withheld, 'summary' => $summary, 'courses' => $rows, 'companies' => $companyrows, 'activities' => $activities,
             'weeks' => $series($weeks), 'months' => $series($months)];
     }
 
@@ -323,6 +320,13 @@ final class summary_data {
         $minimum = $scope['mode'] === 'management' ? max(1, (int)(get_config('seledascorm', 'summaryminimum') ?: 5)) : 0;
         $current = self::courses($selected, $facts, $filters['end'], $filters['start']);
         $model = self::project($current, $minimum, $filters['start'], $filters['end']);
+        // Monthly rates use the current eligible cohort at each cutoff; overwritten historical states stay missing.
+        foreach ($model['months'] as $month => $unused) {
+            $date = new \DateTimeImmutable($month . '-01', \core_date::get_user_timezone_object());
+            $cutoff = min($filters['end'], $date->modify('last day of this month')->setTime(23,59,59)->getTimestamp());
+            $historical = self::project(self::courses($selected, $facts, $cutoff, $filters['start']), $minimum, $filters['start'], $cutoff);
+            $model['months'][$month] = $historical['summary']['completion'];
+        }
         $model['companychoices'] = array_values($catalogue['companies']);
         if ($scope['mode'] === 'management' && $scope['iomad']) {
             $known = array_column($model['companies'], 'id');

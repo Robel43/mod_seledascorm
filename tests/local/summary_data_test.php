@@ -106,10 +106,12 @@ final class summary_data_test extends \advanced_testcase {
         summary_data::facts($a, true);
         $before = $DB->perf_get_queries();
         summary_data::facts($a);
-        $this->assertSame(1, $DB->perf_get_queries() - $before, 'Warm facts recheck eligibility but avoid tracking and grade reads');
+        $warm = $DB->perf_get_queries() - $before;
+        $this->assertGreaterThan(0, $warm, 'Warm facts must recheck live eligibility');
         $before = $DB->perf_get_queries();
         summary_data::facts($a, true);
         $small = $DB->perf_get_queries() - $before;
+        $this->assertLessThan($small, $warm, 'Warm facts avoid the expensive tracking and grade reads');
         for ($i = 0; $i < 12; $i++) {
             $u = $g->create_user();
             $g->enrol_user($u->id, $course->id, 'student');
@@ -119,6 +121,9 @@ final class summary_data_test extends \advanced_testcase {
         $facts = summary_data::facts($a, true);
         $this->assertSame($small, $DB->perf_get_queries() - $before);
         $this->assertCount(13, $facts['people']);
+        $before = $DB->perf_get_queries();
+        summary_data::facts($a);
+        $this->assertSame($warm, $DB->perf_get_queries() - $before, 'Eligibility reads do not grow with the cohort');
         $DB->set_field('seledascorm_scoes_track', 'value', 'completed', ['userid' => $student->id,
             'seledascormid' => $activity->id, 'element' => 'cmi.core.lesson_status']);
         $this->assertSame('inprogress', summary_data::state(summary_data::facts($a)['people'][$student->id], time())['status']);

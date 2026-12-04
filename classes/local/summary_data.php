@@ -321,7 +321,7 @@ final class summary_data {
         $current = self::courses($selected, $facts, $filters['end'], $filters['start']);
         $model = self::project($current, $minimum, $filters['start'], $filters['end']);
         // Monthly rates use the current eligible cohort at each cutoff; overwritten historical states stay missing.
-        foreach ($model['months'] as $month => $unused) {
+        foreach ($scope['mode'] === 'management' && $filters['tab'] === 'overview' ? $model['months'] : [] as $month => $unused) {
             $date = new \DateTimeImmutable($month . '-01', \core_date::get_user_timezone_object());
             $cutoff = min($filters['end'], $date->modify('last day of this month')->setTime(23,59,59)->getTimestamp());
             $historical = self::project(self::courses($selected, $facts, $cutoff, $filters['start']), $minimum, $filters['start'], $cutoff);

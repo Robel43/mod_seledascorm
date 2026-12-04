@@ -73,6 +73,9 @@ if ($ADMIN->fulltree) {
         get_string('rptnavsettings', 'mod_seledascorm'), ''
     ));
     $settings->add(new \mod_seledascorm\local\report_role_setting());
+    foreach (['designer', 'school', 'management'] as $audience) {
+        $settings->add(new \mod_seledascorm\local\report_audience_setting($audience));
+    }
 
     // Embedded editor settings.
     $settings->add(new admin_setting_heading('seledascorm/embeddededitorsettings',

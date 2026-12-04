@@ -6,6 +6,7 @@ if (getenv('SELEDA_REPORT_SCREENSHOTS') !== '1' || PHP_SAPI !== 'cli') {
 }
 require(getenv('RUNNER_TEMP') . '/moodle/config.php');
 require_once($CFG->libdir . '/testing/generator/lib.php');
+require_once($CFG->libdir . '/adminlib.php');
 \core\session\manager::set_user(get_admin());
 // Disposable CI only: first-login home-page tours obscure navigation click checks.
 $DB->set_field('tool_usertours_tours', 'enabled', 0);
@@ -40,7 +41,12 @@ foreach (['summaryschool', 'summaryoverview', 'summarymanagement'] as $username)
     update_internal_user_password($user, 'Summary-Secret-123!');
     $role = $g->create_role();
     $context = $username === 'summarymanagement' ? context_system::instance() : context_course::instance($courses[0]->id);
-    assign_capability('mod/seledascorm:viewsummary', CAP_ALLOW, $role, $context->id);
+    if ($username !== 'summaryoverview') {
+        (new \mod_seledascorm\local\report_audience_setting(
+            $username === 'summarymanagement' ? 'management' : 'school'))->write_setting([$role]);
+    } else {
+        assign_capability('mod/seledascorm:viewschoolreports', CAP_ALLOW, $role, $context->id);
+    }
     if ($username === 'summaryschool') {
         assign_capability('mod/seledascorm:viewfollowup', CAP_ALLOW, $role, $context->id);
     }

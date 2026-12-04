@@ -65,6 +65,16 @@ $capabilities = array(
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => [],
     ],
+    'mod/seledascorm:viewschoolreports' => [
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
+    'mod/seledascorm:viewmanagementreports' => [
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
     'mod/seledascorm:viewfollowup' => [
         'riskbitmask' => RISK_PERSONAL,
         'captype' => 'read',

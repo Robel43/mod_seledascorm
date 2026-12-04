@@ -100,4 +100,79 @@ final class report_role_setting_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         $setting->write_setting([$role]);
     }
+
+    public function test_audience_selectors_grant_only_their_bundle_and_restore_owned_permissions(): void {
+        global $DB;
+        [$g, $course, $activity, $role] = $this->prepare();
+        $context = \context_system::instance();
+        foreach (['designer', 'school', 'management'] as $audience) {
+            $setting = new report_audience_setting($audience);
+            $this->assertSame([], $setting->get_defaultsetting());
+            $this->assertSame('', $setting->write_setting([$role]));
+            $caps = report_audience_setting::capabilities($audience);
+            foreach ($caps as $cap) {
+                $this->assertEquals(CAP_ALLOW, $DB->get_field('role_capabilities', 'permission',
+                    ['roleid' => $role, 'contextid' => $context->id, 'capability' => $cap]));
+            }
+            $this->assertNull($this->permission($role), 'Audience selector granted teacher access');
+            $this->assertSame('', $setting->write_setting([$role]), 'Repeated save failed');
+            $this->assertSame('', $setting->write_setting([]));
+            foreach ($caps as $cap) {
+                $this->assertFalse($DB->record_exists('role_capabilities',
+                    ['roleid' => $role, 'contextid' => $context->id, 'capability' => $cap]));
+            }
+        }
+        $cap = 'mod/seledascorm:viewschoolreports';
+        assign_capability($cap, CAP_ALLOW, $role, $context);
+        $school = new report_audience_setting('school');
+        $school->write_setting([$role]);
+        // A later administrator override of an owned follow-up grant must survive deselection.
+        assign_capability('mod/seledascorm:viewfollowup', CAP_PREVENT, $role, $context, true);
+        $school->write_setting([]);
+        $this->assertEquals(CAP_ALLOW, $DB->get_field('role_capabilities', 'permission',
+            ['roleid' => $role, 'contextid' => $context->id, 'capability' => $cap]));
+        $this->assertEquals(CAP_PREVENT, $DB->get_field('role_capabilities', 'permission',
+            ['roleid' => $role, 'contextid' => $context->id, 'capability' => 'mod/seledascorm:viewfollowup']));
+    }
+
+    public function test_audience_bundle_prohibition_is_atomic_and_requires_role_management(): void {
+        global $DB;
+        [$g, $course, $activity, $role, $user] = $this->prepare();
+        $context = \context_system::instance();
+        assign_capability('mod/seledascorm:viewfollowup', CAP_PROHIBIT, $role, $context);
+        $school = new report_audience_setting('school');
+        $this->assertNotSame('', $school->write_setting([$role]));
+        $this->assertFalse($DB->record_exists('role_capabilities', ['roleid' => $role,
+            'capability' => 'mod/seledascorm:viewschoolreports']));
+        $this->setUser($user);
+        $management = new report_audience_setting('management');
+        $this->expectException(\required_capability_exception::class);
+        $management->write_setting([$role]);
+    }
+
+    public function test_management_selector_grants_no_named_reports(): void {
+        [$g, $course, $activity, $role, $user] = $this->prepare();
+        $setting = new report_audience_setting('management');
+        $setting->write_setting([$role]);
+        role_assign($role, $user->id, \context_system::instance()->id);
+        $this->setUser($user);
+        $this->assertSame('management', summary_access::scope()['mode']);
+        foreach (['viewreport', 'viewfollowup', 'viewdesignanalytics', 'viewschoolreports'] as $cap) {
+            $this->assertFalse(has_capability('mod/seledascorm:' . $cap, \context_system::instance()));
+        }
+    }
+
+    public function test_school_selector_cannot_become_management_on_standard_moodle(): void {
+        if (summary_access::iomad()) {
+            $this->markTestSkipped('Company-context scope is tested by the native IOMAD fixture.');
+        }
+        [$g, $course, $activity, $role, $user] = $this->prepare();
+        (new report_audience_setting('school'))->write_setting([$role]);
+        $this->setUser($user);
+        $scope = summary_access::scope();
+        $this->assertSame('school', $scope['mode']);
+        $this->assertArrayHasKey($activity->id, summary_access::catalogue($scope)['activities']);
+        $this->expectException(\moodle_exception::class);
+        summary_access::scope('management');
+    }
 }

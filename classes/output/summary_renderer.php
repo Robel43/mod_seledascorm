@@ -67,12 +67,14 @@ class summary_renderer extends \plugin_renderer_base {
         }
         $courses = [];
         $companies = [];
+        foreach ($model['companychoices'] ?? [] as $company) {
+            $companies[(int)$company->id] = ['id' => (int)$company->id, 'name' => $company->name,
+                'selected' => (int)$company->id === $filters['company']];
+        }
         foreach ($model['choices'] as $choice) {
-            $courses[$choice['course']] = ['id' => $choice['course'], 'name' => $choice['coursename'],
-                'selected' => $choice['course'] === $filters['course']];
-            if ($choice['company']) {
-                $companies[$choice['company']] = ['id' => $choice['company'], 'name' => $choice['companyname'],
-                    'selected' => $choice['company'] === $filters['company']];
+            if (!$filters['company'] || $choice['company'] === $filters['company']) {
+                $courses[$choice['course']] = ['id' => $choice['course'], 'name' => $choice['coursename'],
+                    'selected' => $choice['course'] === $filters['course']];
             }
         }
         $data['courses'] = array_values($courses);
@@ -116,7 +118,7 @@ class summary_renderer extends \plugin_renderer_base {
                 $rows[] = [['text' => $company['name'] ?: self::text('unassigned'), 'url' => $company['id'] ?
                     self::url($filters, ['tab' => 'courses', 'company' => $company['id'], 'course' => 0, 'page' => 0]) : ''],
                     $company['small'] ? self::text('under', $model['minimum']) :
-                    $company['participants'], teacher_renderer::percent($company['completion']), teacher_renderer::percent($company['average'])];
+                    $company['participants'] ?? '—', teacher_renderer::percent($company['completion']), teacher_renderer::percent($company['average'])];
             }
             $data['tables'][] = $this->table(self::text('schools'), ['school', 'participants', 'completion', 'score'], $rows, $filters);
         }

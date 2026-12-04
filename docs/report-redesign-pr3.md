@@ -90,3 +90,26 @@ exports remain available and retain their independent access checks. Report page
 of Home. No front-page, Moodle Dashboard, login landing setting or core navigation is changed.
 The upstream mod_exeweb issue search has no Seleda reporting match and its source has neither this dashboard.php nor
 the Seleda hook_callbacks.php; this correction is specific to Seleda's added report navigation.
+
+## Report-role settings and company directory
+
+Site administration > Plugins > Activity modules > Seleda now has four role multiselects, including custom Moodle
+roles. Teacher report roles retain the existing reversible View reports grants. Designer roles receive anonymised
+design analytics. School admin roles receive viewschoolreports and named follow-up. Management roles receive only
+viewmanagementreports. New selectors start empty and never assign roles to users. Role-definition grants apply where
+the role is assigned; management requires a system assignment, IOMAD school users still require verified active
+Company Manager membership, and ordinary course/group/hidden-content restrictions remain in force.
+
+The new school capability is distinct from global management, preventing an inherited school grant from selecting
+management. Legacy viewsummary setups continue to work. Multiple report audiences open a report chooser; every target
+keeps its independent authorisation. No selector grants raw technical access or removes pre-existing permissions.
+New grants have separate audited snapshots, require moodle/role:manage, reject Prohibit atomically, and restore only
+plugin-owned permissions on deselection while preserving subsequent administrator overrides.
+
+The global IOMAD Schools filter reads the active company directory independently of SCORM/activity ownership and
+learner tracking. Empty companies are selectable, appear on Schools with missing measurements shown as —, and do not
+contribute fabricated zero grades. Suspended companies are excluded. School-scoped catalogues expose only their own
+company metadata. Company/course ownership checks, shared-course exclusion and cache-time authorisation remain intact.
+Native IOMAD tests cover the full directory, empty-company selection/rendering, suspended-company denial and scoped
+company metadata. Moodle/IOMAD tests cover role bundles, reversibility, prohibition, grants without role-management
+permission, school/global separation and named access. Browser fixtures exercise the actual new setting grants.

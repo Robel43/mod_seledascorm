@@ -111,6 +111,14 @@ let page;
         await report.locator('summary').first().click();
         assert(await report.getByText('cmi.core.score.raw', {exact: true}).first().isVisible());
     }
+    await page.context().close();
+    await login('reportmixed');
+    await page.goto('http://127.0.0.1:8000/mod/seledascorm/dashboard.php');
+    await page.getByRole('heading', {name: 'Choose a report', exact: true}).waitFor();
+    assert.equal(await page.locator('a[href*="audience=teacher"]').count(), 1);
+    assert.equal(await page.locator('a[href*="audience=summary"]').count(), 0);
+    await page.locator('a[href*="audience=designer"]').click();
+    assert(await page.locator(`a[href*="designer.php?id=${fixture.id}"]`).count());
     assert.deepEqual(errors, []);
     await browser.close();
     console.log('PASS: designer-only role, four screens, privacy, exports, chart fallback, mobile and Technical gate');

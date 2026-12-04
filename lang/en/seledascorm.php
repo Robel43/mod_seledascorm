@@ -1073,7 +1073,7 @@ $string['rptnavroles'] = 'Roles shown the Seleda reports link';
 $string['rptnavroles_desc'] = 'Show the top navigation link to users with any selected role. Users must also have reporting permission. Select no roles to hide the link. This does not change report access.';
 $string['rptnavsiteadmins'] = 'Site administrators';
 
-$string['rptaccessroles'] = 'Roles allowed to view Seleda reports';
+$string['rptaccessroles'] = 'Teacher report roles';
 $string['rptaccessroles_desc'] = 'Saving grants View reports to selected roles wherever those roles are assigned, and shows the top navigation link. Course access and group restrictions still apply. Deselecting restores only permissions granted by this setting; existing Moodle permissions are preserved.';
 $string['rptgrantprohibited'] = 'Report access is prohibited for {$a}. Change that prohibition in Moodle role permissions before selecting this role.';
 $string['rptgrantstateerror'] = 'The saved report-permission history is invalid. No permissions were changed.';
@@ -1288,3 +1288,14 @@ $string['srexportdetail'] = 'Export activity detail';
 $string['srexportfollowup'] = 'Export Not started list';
 $string['srpurgecache'] = 'Refresh Seleda dashboard cache';
 $string['cachedef_summary'] = 'Seleda dashboard progress facts (10 minutes)';
+
+$string['rptroles_designer'] = 'Designer report roles';
+$string['rptroles_designer_desc'] = 'Grants anonymised design analytics to selected roles where they are assigned. Does not grant teacher reports or access to additional courses.';
+$string['rptroles_school'] = 'School admin report roles';
+$string['rptroles_school_desc'] = 'Grants school reports and named Not started follow-up to selected roles where they are assigned. IOMAD users must also be active Company Managers of the school. Does not grant global management reports.';
+$string['rptroles_management'] = 'Management report roles';
+$string['rptroles_management_desc'] = 'Grants aggregate management reports to selected roles. Assign these roles at system level for global reports. IOMAD company managers remain company-scoped. Does not grant named follow-up or teacher reports.';
+$string['seledascorm:viewschoolreports'] = 'View school Seleda reports';
+$string['seledascorm:viewmanagementreports'] = 'View global Seleda management reports';
+$string['rptchooseaudience'] = 'Choose a report';
+$string['rptsummaryreport'] = 'School and management reports';

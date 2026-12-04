@@ -307,7 +307,7 @@ final class summary_data {
         }
         $activities = $catalogue['activities'];
         $courseids = array_unique(array_map(function($a) { return (int)$a->course; }, $activities));
-        $companyids = array_unique(array_map(function($a) { return (int)$a->company; }, $activities));
+        $companyids = array_map('intval', array_keys($catalogue['companies']));
         if (($filters['course'] && !in_array($filters['course'], $courseids, true)) ||
                 ($filters['company'] && !in_array($filters['company'], $companyids, true))) {
             throw new \moodle_exception('nopermissiontoshow');
@@ -323,6 +323,19 @@ final class summary_data {
         $minimum = $scope['mode'] === 'management' ? max(1, (int)(get_config('seledascorm', 'summaryminimum') ?: 5)) : 0;
         $current = self::courses($selected, $facts, $filters['end'], $filters['start']);
         $model = self::project($current, $minimum, $filters['start'], $filters['end']);
+        $model['companychoices'] = array_values($catalogue['companies']);
+        if ($scope['mode'] === 'management' && $scope['iomad']) {
+            $known = array_column($model['companies'], 'id');
+            foreach ($catalogue['companies'] as $company) {
+                if ((!$filters['company'] || (int)$company->id === $filters['company']) &&
+                        !in_array((int)$company->id, $known, true)) {
+                    // An available company with no reportable activity has no measured result.
+                    $missing = array_fill_keys(array_keys(self::aggregate([])), null);
+                    $model['companies'][] = ['id' => (int)$company->id, 'name' => $company->name,
+                        'small' => false] + $missing;
+                }
+            }
+        }
         $model['previous'] = null;
         if ($filters['start'] > 0) {
             $end = $filters['start'] - 1;

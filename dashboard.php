@@ -18,14 +18,44 @@ if (isguestuser()) {
 }
 // One dedicated reports entry point. Audience gates never grant additional access.
 if (!optional_param('id', 0, PARAM_INT) && optional_param('view', '', PARAM_ALPHA) === '') {
-    if (\mod_seledascorm\local\summary_access::can_open()) {
+    $audience = optional_param('audience', '', PARAM_ALPHA);
+    $audiences = [
+        'teacher' => service::can_open(),
+        'designer' => service::can_open('mod/seledascorm:viewdesignanalytics'),
+        'summary' => \mod_seledascorm\local\summary_access::can_open(),
+    ];
+    if ($audience !== '' && empty($audiences[$audience])) {
+        throw new required_capability_exception(context_system::instance(), 'mod/seledascorm:viewreport', 'nopermissions', '');
+    }
+    if ($audience === '' && count(array_filter($audiences)) > 1) {
+        $PAGE->set_context(context_system::instance());
+        $PAGE->set_url(new moodle_url('/mod/seledascorm/dashboard.php'));
+        $PAGE->set_pagelayout('report');
+        $PAGE->set_title(get_string('dashboardtitle', 'mod_seledascorm'));
+        $PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
+        $PAGE->set_primary_active_tab('seledascorm-dashboard');
+        $PAGE->set_cacheable(false);
+        header('Cache-Control: private, no-store');
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading(get_string('rptchooseaudience', 'mod_seledascorm'));
+        foreach (['teacher' => 'trteacherreport', 'designer' => 'drreport', 'summary' => 'rptsummaryreport'] as $key => $label) {
+            if ($audiences[$key]) {
+                echo html_writer::div(html_writer::link(new moodle_url('/mod/seledascorm/dashboard.php', ['audience' => $key]),
+                    get_string($label, 'mod_seledascorm'), ['class' => 'btn btn-outline-primary mb-3']));
+            }
+        }
+        echo $OUTPUT->footer();
+        exit;
+    }
+    $audience = $audience ?: (array_search(true, $audiences, true) ?: 'teacher');
+    if ($audience === 'summary') {
         redirect(new moodle_url('/mod/seledascorm/analytics.php'));
     }
-    if (!service::can_open() && service::can_open('mod/seledascorm:viewdesignanalytics')) {
+    if ($audience === 'designer') {
         $catalogue = service::catalogue('', max(0, optional_param('catalogpage', 0, PARAM_INT)), 30, 0,
             'mod/seledascorm:viewdesignanalytics');
         $PAGE->set_context(context_system::instance());
-        $PAGE->set_url(new moodle_url('/mod/seledascorm/dashboard.php'));
+        $PAGE->set_url(new moodle_url('/mod/seledascorm/dashboard.php', ['audience' => 'designer']));
         $PAGE->set_pagelayout('report');
         $PAGE->set_title(get_string('dashboardtitle', 'mod_seledascorm'));
         $PAGE->set_heading(get_string('dashboardtitle', 'mod_seledascorm'));
@@ -42,11 +72,11 @@ if (!optional_param('id', 0, PARAM_INT) && optional_param('view', '', PARAM_ALPH
         echo html_writer::end_tag('ul');
         $catalogpage = max(0, optional_param('catalogpage', 0, PARAM_INT));
         if ($catalogpage) {
-            echo html_writer::link(new moodle_url('/mod/seledascorm/dashboard.php', ['catalogpage' => $catalogpage - 1]),
+            echo html_writer::link(new moodle_url('/mod/seledascorm/dashboard.php', ['audience' => 'designer', 'catalogpage' => $catalogpage - 1]),
                 get_string('previous'));
         }
         if ($catalogue['more']) {
-            echo html_writer::link(new moodle_url('/mod/seledascorm/dashboard.php', ['catalogpage' => $catalogpage + 1]),
+            echo html_writer::link(new moodle_url('/mod/seledascorm/dashboard.php', ['audience' => 'designer', 'catalogpage' => $catalogpage + 1]),
                 get_string('next'));
         }
         echo $OUTPUT->footer();

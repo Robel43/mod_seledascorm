@@ -9,6 +9,7 @@ if (getenv('SELEDA_REPORT_SCREENSHOTS') !== '1' || PHP_SAPI !== 'cli') {
 // Select the explicit disposable Moodle installation used by this CI job.
 require(getenv('RUNNER_TEMP') . '/moodle/config.php');
 require_once($CFG->libdir . '/testing/generator/lib.php');
+require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->dirroot . '/mod/seledascorm/report/timhirt_reporting.php');
 \core\session\manager::set_user(get_admin());
 $g = new testing_data_generator();
@@ -64,14 +65,19 @@ $g->enrol_user($teacher->id, $course->id, 'editingteacher');
 $designrole = $g->create_role(['shortname' => 'visualdesigner']);
 $technicalrole = $g->create_role(['shortname' => 'visualtechnical']);
 foreach ([$designrole, $technicalrole] as $role) {
-    assign_capability('mod/seledascorm:viewdesignanalytics', CAP_ALLOW, $role, context_course::instance($course->id)->id);
     assign_capability('moodle/course:view', CAP_ALLOW, $role, context_course::instance($course->id)->id);
 }
+(new \mod_seledascorm\local\report_audience_setting('designer'))->write_setting([$designrole, $technicalrole]);
 assign_capability('mod/seledascorm:viewtechnical', CAP_ALLOW, $technicalrole, context_course::instance($course->id)->id);
 foreach (['reportdesigner' => $designrole, 'reporttechnical' => $technicalrole] as $username => $role) {
     $user = $g->create_user(['username' => $username]);
     update_internal_user_password($user, 'Designer-Secret-123!');
     $g->enrol_user($user->id, $course->id, $role);
 }
+$mixed = $g->create_user(['username' => 'reportmixed']);
+update_internal_user_password($mixed, 'Designer-Secret-123!');
+$g->enrol_user($mixed->id, $course->id, $designrole);
+$editingrole = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+role_assign($editingrole, $mixed->id, context_course::instance($course->id)->id);
 file_put_contents(getenv('SELEDA_REPORT_FIXTURE'), json_encode(['id' => $activity->cmid, 'learner' => $learner,
     'sco' => $sco->id, 'empty' => $empty->cmid]));

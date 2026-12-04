@@ -13,7 +13,8 @@ defined('MOODLE_INTERNAL') || die();
  */
 final class summary_data_test extends \advanced_testcase {
     private function fixture(): array {
-        global $DB;
+        global $DB, $CFG;
+        require_once($CFG->libdir . '/adminlib.php');
         $this->resetAfterTest(true);
         $this->setAdminUser();
         $g = $this->getDataGenerator();
@@ -223,8 +224,7 @@ final class summary_data_test extends \advanced_testcase {
         $manager = $g->create_user();
         $role = $g->create_role();
         $companycontext = \core\context\company::instance($companies[0]);
-        assign_capability('mod/seledascorm:viewsummary', CAP_ALLOW, $role, $companycontext->id);
-        assign_capability('mod/seledascorm:viewfollowup', CAP_ALLOW, $role, $companycontext->id);
+        (new report_audience_setting('school'))->write_setting([$role]);
         role_assign($role, $manager->id, $companycontext->id);
         $DB->insert_record('company_users', (object)['companyid' => $companies[0], 'userid' => $manager->id,
             'departmentid' => 0, 'managertype' => 1, 'suspended' => 0]);
@@ -235,6 +235,7 @@ final class summary_data_test extends \advanced_testcase {
         $items = summary_access::catalogue($scope)['activities'];
         $this->assertArrayHasKey($activity->id, $items);
         $this->assertArrayNotHasKey($otheractivity->id, $items);
+        $this->assertSame([$companies[0]], array_keys(summary_access::catalogue($scope)['companies']));
         $this->setAdminUser();
         $SESSION->currenteditingcompany = 0;
         $inside = $g->create_user(['firstname' => 'Inside', 'lastname' => 'Company']);
@@ -257,6 +258,9 @@ final class summary_data_test extends \advanced_testcase {
         // Even a global grant inherited by a company manager cannot switch audiences.
         role_assign($role, $manager->id, \context_system::instance()->id);
         assign_capability('mod/seledascorm:viewsummary', CAP_ALLOW, $role, \context_system::instance()->id);
+        $this->setAdminUser();
+        (new report_audience_setting('management'))->write_setting([$role]);
+        $this->setUser($manager);
         accesslib_clear_all_caches_for_unit_testing();
         try {
             summary_access::scope('management');
@@ -285,5 +289,36 @@ final class summary_data_test extends \advanced_testcase {
         $SESSION->currenteditingcompany = $companies[1];
         $this->expectException(\moodle_exception::class);
         summary_access::scope();
+    }
+
+    public function test_iomad_company_directory_includes_empty_companies_and_excludes_suspended(): void {
+        global $DB;
+        if (!summary_access::iomad()) {
+            $this->markTestSkipped('IOMAD company directory.');
+        }
+        [$g, $course, $activity] = $this->fixture();
+        $ids = [];
+        foreach (['Empty school', 'Another empty school', 'Suspended school'] as $index => $name) {
+            $ids[] = $DB->insert_record('company', (object)['name' => $name, 'shortname' => 'dir' . $index,
+                'city' => '', 'country' => 'KE', 'theme' => '', 'category' => 0, 'suspended' => $index === 2 ? 1 : 0]);
+        }
+        $scope = summary_access::scope();
+        $catalogue = summary_access::catalogue($scope);
+        $this->assertArrayHasKey($ids[0], $catalogue['companies']);
+        $this->assertArrayHasKey($ids[1], $catalogue['companies']);
+        $this->assertArrayNotHasKey($ids[2], $catalogue['companies']);
+        $model = summary_data::load($scope, $this->filters(['company' => $ids[0]]));
+        $this->assertCount(1, $model['companies']);
+        $this->assertSame('Empty school', $model['companies'][0]['name']);
+        $this->assertNull($model['companies'][0]['completion']);
+        $this->assertNull($model['companies'][0]['participants']);
+        $GLOBALS['PAGE']->set_context(\context_system::instance());
+        $renderer = $GLOBALS['PAGE']->get_renderer('mod_seledascorm', 'summary');
+        $html = $renderer->report($model, $scope, $this->filters(['company' => $ids[0], 'tab' => 'schools']), []);
+        $this->assertStringContainsString('Empty school', $html);
+        $this->assertStringContainsString('Another empty school', $html);
+        $this->assertStringNotContainsString('Suspended school', $html);
+        $this->expectException(\moodle_exception::class);
+        summary_data::load($scope, $this->filters(['company' => $ids[2]]));
     }
 }

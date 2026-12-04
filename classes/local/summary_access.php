@@ -40,7 +40,11 @@ final class summary_access {
             $tenantmanager = $tenantmanager || (\iomad::has_capability('block/iomad_company_admin:company_edit', $system) &&
                 !\iomad::has_capability('block/iomad_company_admin:company_view_all', $system));
         }
-        $management = has_capability('mod/seledascorm:viewsummary', $system) && (!$tenantmanager || is_siteadmin());
+        // Separate audience grants keep a school role from becoming global through a system assignment.
+        $management = (has_capability('mod/seledascorm:viewmanagementreports', $system) ||
+            (has_capability('mod/seledascorm:viewsummary', $system) &&
+                !has_capability('mod/seledascorm:viewschoolreports', $system)) || is_siteadmin()) &&
+            (!$tenantmanager || is_siteadmin());
         $mode = $requested ?: ($management ? 'management' : 'school');
         if (!in_array($mode, ['school', 'management'], true) || ($mode === 'management' && !$management)) {
             throw new \moodle_exception('nopermissiontoshow');
@@ -54,7 +58,9 @@ final class summary_access {
                 throw new \moodle_exception('nopermissiontoshow');
             }
             $context = \core\context\company::instance($selected);
-            \iomad::require_capability('mod/seledascorm:viewsummary', $context, $selected);
+            if (!\iomad::has_capability('mod/seledascorm:viewschoolreports', $context, $selected)) {
+                \iomad::require_capability('mod/seledascorm:viewsummary', $context, $selected);
+            }
             $tenant = $DB->get_record('company', ['id' => $selected, 'suspended' => 0], 'id,name');
             if (!$tenant) {
                 throw new \moodle_exception('nopermissiontoshow');
@@ -80,7 +86,7 @@ final class summary_access {
         }
         try {
             $scope = self::scope();
-            return $scope['mode'] === 'management' || (bool)self::catalogue($scope)['activities'];
+            return $scope['mode'] === 'management' || $scope['company'] > 0 || (bool)self::catalogue($scope)['activities'];
         } catch (\moodle_exception $e) {
             return false;
         }
@@ -89,20 +95,30 @@ final class summary_access {
     /** Fresh catalogue on every request, including cache hits. Unknown and shared tenant links never widen access. */
     public static function catalogue(array $scope): array {
         global $DB, $USER;
+        // Company options are metadata, independent of SCORM ownership, enrolments and tracking.
+        // Only global management receives the complete active-company directory.
+        $companies = $scope['iomad'] ? $DB->get_records('company',
+            $scope['mode'] === 'management' ? ['suspended' => 0] : ['id' => $scope['company'], 'suspended' => 0],
+            'name', 'id,name') : [];
+        $empty = ['activities' => [], 'shared' => [], 'companies' => $companies];
         $where = '';
         $params = ['seledascorm'];
         if ($scope['mode'] === 'school' && !$scope['company'] && !is_siteadmin()) {
             [$predicate, $capparams] = \core\access\get_user_capability_course_helper::get_sql(
                 $USER->id, 'mod/seledascorm:viewsummary');
-            if ($predicate === false) {
-                return ['activities' => [], 'shared' => []];
+            [$schoolpredicate, $schoolparams] = \core\access\get_user_capability_course_helper::get_sql(
+                $USER->id, 'mod/seledascorm:viewschoolreports');
+            if ($predicate === false && $schoolpredicate === false) {
+                return $empty;
             }
-            $where .= ' AND (' . $predicate . ')';
-            $params = array_merge($params, $capparams);
+            $where .= ' AND ((' . ($predicate === false ? '1=0' : $predicate) . ') OR (' .
+                ($schoolpredicate === false ? '1=0' : $schoolpredicate) . '))';
+            $params = array_merge($params, $predicate === false ? [] : $capparams,
+                $schoolpredicate === false ? [] : $schoolparams);
         }
         if ($scope['courseids'] !== null) {
             if (!$scope['courseids']) {
-                return ['activities' => [], 'shared' => []];
+                return $empty;
             }
             [$in, $courseparams] = $DB->get_in_or_equal($scope['courseids']);
             $where .= ' AND s.course ' . $in;
@@ -114,9 +130,7 @@ final class summary_access {
             JOIN {context} x ON x.instanceid = cm.id AND x.contextlevel = ' . CONTEXT_MODULE . '
             WHERE m.name = ? AND cm.deletioninprogress = 0' . $where . ' ORDER BY c.fullname, s.name, s.id', $params);
         $owners = [];
-        $companies = [];
         if ($scope['iomad']) {
-            $companies = $DB->get_records('company', ['suspended' => 0], 'name', 'id,name');
             $courseids = array_unique(array_map(function($r) { return (int)$r->course; }, $records));
             foreach ($courseids ? $DB->get_records_list('company_course', 'courseid', $courseids, '', 'id,courseid,companyid') : [] as $link) {
                 $owners[$link->courseid][(int)$link->companyid] = true;
@@ -142,7 +156,8 @@ final class summary_access {
             $cm = get_fast_modinfo($course)->get_cm($record->cmid);
             $context = \context_course::instance($record->course);
             if ($scope['mode'] !== 'management' && !$scope['company'] &&
-                    (!has_capability('mod/seledascorm:viewsummary', $context) || !can_access_course($course))) {
+                    ((!has_capability('mod/seledascorm:viewsummary', $context) &&
+                        !has_capability('mod/seledascorm:viewschoolreports', $context)) || !can_access_course($course))) {
                 continue;
             }
             if ((!$course->visible && !has_capability('moodle/course:viewhiddencourses', $context)) ||
@@ -157,6 +172,6 @@ final class summary_access {
                 has_capability('mod/seledascorm:viewfollowup', $context));
             $activities[$record->id] = $record;
         }
-        return ['activities' => $activities, 'shared' => $scope['admin'] ? array_values($shared) : []];
+        return ['activities' => $activities, 'shared' => $scope['admin'] ? array_values($shared) : [], 'companies' => $companies];
     }
 }

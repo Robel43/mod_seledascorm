@@ -60,6 +60,10 @@ final class report_accuracy_test extends \advanced_testcase {
         $this->assertTrue($reported['learners'][$u->id]['gradebook']);
         $DB->set_field('grade_grades', 'finalgrade', null, ['itemid' => $item->id, 'userid' => $u->id]);
         $this->assertNull(report_grading::apply($learning, $a)['average']);
+        $DB->set_field('grade_grades', 'finalgrade', 0, ['itemid' => $item->id, 'userid' => $u->id]);
+        $DB->set_field('grade_grades', 'overridden', 0, ['itemid' => $item->id, 'userid' => $u->id]);
+        $learning['learners'][$u->id]['latest'] = 0;
+        $this->assertNull(report_grading::apply($learning, $a)['average'], 'An unstarted auto-zero is not an assessed grade');
     }
 
     public function test_attempt_rules_preserve_missing_and_zero(): void {

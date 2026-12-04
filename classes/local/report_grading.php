@@ -43,7 +43,7 @@ final class report_grading {
         }
         if (!$learning['learners']) return $learning;
         [$in, $params] = $DB->get_in_or_equal(array_keys($learning['learners']), SQL_PARAMS_NAMED, 'gradeperson');
-        $grades = $DB->get_records_sql('SELECT gg.userid, gg.finalgrade, gg.timemodified, gi.grademax
+        $grades = $DB->get_records_sql('SELECT gg.userid, gg.finalgrade, gg.timemodified, gg.overridden, gi.grademax
             FROM {grade_items} gi JOIN {grade_grades} gg ON gg.itemid=gi.id
             WHERE gi.itemmodule=:module AND gi.iteminstance=:instance AND gi.itemnumber=0 AND gi.itemtype=:type
                 AND gg.userid ' . $in, $params + ['module' => 'seledascorm', 'instance' => $activity->id, 'type' => 'mod']);
@@ -54,7 +54,8 @@ final class report_grading {
             $person['gradetime'] = isset($grades[$id]) ? (int)$grades[$id]->timemodified : 0;
             if (isset($grades[$id])) {
                 $g = $grades[$id];
-                $person['percent'] = $g->finalgrade !== null && $g->grademax > 0 ?
+                $person['percent'] = $g->finalgrade !== null && $g->grademax > 0 &&
+                    (!empty($person['latest']) || !empty($g->overridden)) ?
                     max(0, min(100, 100 * $g->finalgrade / $g->grademax)) : null;
             }
             if ($person['percent'] !== null) {

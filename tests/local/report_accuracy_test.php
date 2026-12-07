@@ -74,6 +74,10 @@ final class report_accuracy_test extends \advanced_testcase {
         }
         $this->assertNull(report_grading::select([1 => ['percent' => null, 'status' => 'inprogress']],
             (object)['grademethod' => 1]));
+        $this->assertEquals(22, report_grading::select(
+            [1 => ['percent' => 20.0], 2 => ['percent' => 22.0]],
+            (object)['grademethod' => 1, 'whatgrade' => 1, 'maxgrade' => 50]),
+            'Round the average in Moodle raw-grade units before converting to percent');
     }
 
     public function test_not_started_and_unreached_questions_do_not_depress_accuracy(): void {

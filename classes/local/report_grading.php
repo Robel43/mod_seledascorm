@@ -32,7 +32,9 @@ final class report_grading {
             return null;
         }
         // Missing attempts are not zero grades. Persisted Moodle grades below take precedence.
-        return $rule === '1' ? round(array_sum($values) / count($values)) : max($values);
+        $maximum = (float)($activity->maxgrade ?? 100);
+        return $rule === '1' && $maximum > 0 ?
+            100 * round(array_sum($values) * $maximum / (100 * count($values))) / $maximum : max($values);
     }
 
     /** One scoped bulk read includes gradebook overrides and Moodle's actual attempt rules. */

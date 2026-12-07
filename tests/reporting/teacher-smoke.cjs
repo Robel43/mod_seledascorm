@@ -61,7 +61,10 @@ let page;
                         resolve(visibleData);
                     });
                 }));
-                assert.equal(painted.length, 3, 'All three core charts must be built');
+                // This fixture has three assessed submissions, below the five-submission ranking threshold.
+                assert.equal(painted.length, 2, 'Status and score-distribution charts must be built');
+                assert.equal(await page.getByRole('heading', {name: 'Hardest questions', exact: true}).count(), 0,
+                    'Do not rank questions with fewer than five assessed submissions');
                 assert(painted.every(Boolean), 'Chart data must be visibly rendered before capture');
             }
             assert.equal(await page.getByRole('link', {name: 'Technical', exact: true}).count(), 0);

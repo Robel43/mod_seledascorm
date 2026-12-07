@@ -68,7 +68,7 @@ class designer_renderer extends \plugin_renderer_base {
         if ($teacher) {
             $data['teacherurl'] = (new \moodle_url('/mod/seledascorm/teacher.php', ['id' => $filters['id']]))->out(false);
         }
-        if (!$model['participants']) {
+        if (!$model['attempts']) {
             $data['empty'] = true;
             $data['message'] = get_string('trnoattempts', 'mod_seledascorm');
             $data['icon'] = '○';

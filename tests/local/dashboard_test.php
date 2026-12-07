@@ -137,7 +137,7 @@ final class dashboard_test extends \advanced_testcase {
         }
         [$allowed,$cm]=reporting_dashboard::activity($activity->cmid);$m=reporting_dashboard::overview($allowed,$cm,0,['staff'=>0]);
         $people=$m['learning']['learners'];
-        $this->assertSame('admin',$people[get_admin()->id]['role']);
+        $this->assertArrayNotHasKey(get_admin()->id, $people, 'Historical tracking does not enrol the administrator');
         $this->assertSame('staff',$people[$teacher->id]['role']);
         $this->assertSame('learner',$people[$student->id]['role']);
         $this->assertSame('inprogress',$people[$student->id]['status']);
@@ -263,7 +263,10 @@ final class dashboard_test extends \advanced_testcase {
         set_config('reportlinkroles','','mod_seledascorm');
         $hiddenview=new \core\navigation\views\primary($PAGE);
         \mod_seledascorm\hook_callbacks::extend_primary(new \core\hook\navigation\primary_extend($hiddenview));
-        $this->assertFalse($hiddenview->find('seledascorm-dashboard',\navigation_node::TYPE_CUSTOM));
+        // Admin summary access previously produced a separate link even when the teacher link was hidden.
+        // It now uses the same reports entry, without duplicating navigation or granting new access.
+        $this->assertNotFalse($hiddenview->find('seledascorm-dashboard',\navigation_node::TYPE_CUSTOM));
+        $this->assertFalse($hiddenview->find('seledascorm-summary',\navigation_node::TYPE_CUSTOM));
         unset_config('reportlinkroles','mod_seledascorm');
         $this->assertTrue(report_navigation::visible());
         $this->setGuestUser();$this->assertFalse(report_navigation::visible());

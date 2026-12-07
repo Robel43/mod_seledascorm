@@ -10,6 +10,8 @@ require_once(__DIR__ . '/../../classes/output/reporting_dashboard.php');
 require_once(__DIR__ . '/../../report/seleda_usage.php');
 require_once(__DIR__ . '/../../report/timhirt_reporting.php');
 require_once(__DIR__ . '/../../classes/local/learning_insights.php');
+// This lightweight fixture has no Moodle enrolment tables; native tests exercise the real cohort SQL.
+eval('namespace mod_seledascorm\\local; class report_cohort {static function sql(...$args){return ["SELECT id FROM {user}", []];}}');
 use mod_seledascorm\local\reporting_dashboard as dashboard;
 use mod_seledascorm\local\learning_insights;
 function ensure($ok, $message) { if (!$ok) { throw new Exception($message); } }
@@ -35,6 +37,7 @@ if (in_array('--asseturls', $argv)) {
     echo json_encode(array_map(function($file) { return \mod_seledascorm\local\presentation_assets::css($file)->out(false); }, ['dashboard.css','learner-layout.css']));
     exit;
 }
+class context_module { public static function instance($id) { return (object)['id'=>$id]; } }
 class moodle_exception extends Exception {}
 class required_capability_exception extends Exception {function __construct(...$args) { parent::__construct('Denied'); }}
 eval('namespace core\access; class get_user_capability_course_helper {static function get_sql(...$a){return $GLOBALS["scope"];}}');

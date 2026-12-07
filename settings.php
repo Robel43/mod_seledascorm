@@ -73,6 +73,9 @@ if ($ADMIN->fulltree) {
         get_string('rptnavsettings', 'mod_seledascorm'), ''
     ));
     $settings->add(new \mod_seledascorm\local\report_role_setting());
+    foreach (['designer', 'school', 'management'] as $audience) {
+        $settings->add(new \mod_seledascorm\local\report_audience_setting($audience));
+    }
 
     // Embedded editor settings.
     $settings->add(new admin_setting_heading('seledascorm/embeddededitorsettings',
@@ -329,6 +332,12 @@ document.addEventListener("DOMContentLoaded", function() {
                                                     get_string('updatefreq', 'mod_seledascorm'),
                                                     get_string('updatefreqdesc', 'mod_seledascorm'),
                                                     0, seledascorm_get_updatefreq_array()));
+
+    $settings->add(new admin_setting_configtext('seledascorm/reporthelpthreshold',
+        get_string('trhelpthreshold', 'mod_seledascorm'),
+        get_string('trhelpthresholddesc', 'mod_seledascorm'), 50, PARAM_INT));
+    $settings->add(new admin_setting_configtext('seledascorm/summaryminimum',
+        get_string('srminimum', 'mod_seledascorm'), get_string('srminimumdesc', 'mod_seledascorm'), 5, PARAM_INT));
 
     // Admin level settings.
     $settings->add(new admin_setting_heading('seledascorm/adminsettings', get_string('adminsettings', 'mod_seledascorm'), ''));

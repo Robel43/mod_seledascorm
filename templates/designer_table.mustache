@@ -1,0 +1,12 @@
+{{! This file is part of Moodle. SPDX-License-Identifier: GPL-3.0-or-later }}
+<section class="tr-card">
+    <h2>{{title}}</h2>
+    {{#empty}}<span class="tr-muted">{{#str}}trnotracking, mod_seledascorm{{/str}}</span>{{/empty}}
+    {{^empty}}<table class="tr-table"><caption class="sr-only">{{title}}</caption><thead><tr>
+        {{#headers}}<th scope="col">{{label}}</th>{{/headers}}
+    </tr></thead><tbody>{{#rows}}<tr>{{#cells}}<td data-label="{{label}}">{{#url}}<a href="{{url}}">{{value}}</a>{{/url}}{{^url}}{{value}}{{/url}}
+        {{#hasbar}}<div class="dr-bar" role="meter" aria-label="{{label}}" aria-valuenow="{{bar}}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{bar}}%"></span></div>{{/hasbar}}
+        {{#chips}}<span class="dr-chip">{{text}}</span>{{/chips}}
+    </td>{{/cells}}</tr>{{/rows}}</tbody></table>{{/empty}}
+    {{{pagination}}}
+</section>

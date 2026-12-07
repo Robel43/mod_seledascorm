@@ -8,7 +8,8 @@ function get_string($key, $component=null) { $string=[];require(__DIR__.'/../../
 function get_config($component,$name) { ensure($component==='mod_seledascorm' && in_array($name,['reportaccessroles','reportlinkroles']),'Wrong config key');return $name==='reportaccessroles'?$GLOBALS['navaccessconfig']:$GLOBALS['navconfig']; }
 function role_get_names(...$args) { return $GLOBALS['navchoices']; }
 function is_siteadmin() { return $GLOBALS['navadmin']; }
-eval('namespace mod_seledascorm\\local; class reporting_dashboard {public static $permitted=true;public static function can_open(){return self::$permitted && $GLOBALS["navloggedin"] && !$GLOBALS["navguest"];}}');
+eval('namespace mod_seledascorm\\local; class reporting_dashboard {public static $permitted=true;public static $designer=false;public static function can_open($cap="mod/seledascorm:viewreport"){return ($cap==="mod/seledascorm:viewdesignanalytics"?self::$designer:self::$permitted) && $GLOBALS["navloggedin"] && !$GLOBALS["navguest"];}}');
+eval('namespace mod_seledascorm\\local; class summary_access {public static $permitted=false;public static function can_open(){return self::$permitted && $GLOBALS["navloggedin"] && !$GLOBALS["navguest"];}}');
 eval('namespace core\\hook\\navigation; class primary_extend {public $view;public function __construct($view){$this->view=$view;}public function get_primaryview(){return $this->view;}}');
 class moodle_url {public $path;public function __construct($path){$this->path=$path;}}
 class navigation_node {const TYPE_CUSTOM=1;}
@@ -53,6 +54,8 @@ $hook=new \core\hook\navigation\primary_extend($view);
 \mod_seledascorm\hook_callbacks::extend_primary($hook);ensure(!$view->links,'Hook ignored access gate');
 gate::$permitted=true;\mod_seledascorm\hook_callbacks::extend_primary($hook);
 ensure(count($view->links)===1 && $view->links[0][1]->path==='/mod/seledascorm/dashboard.php','Hook lost navigation destination');
+$view->links=[];gate::$permitted=false;\mod_seledascorm\local\summary_access::$permitted=true;\mod_seledascorm\hook_callbacks::extend_primary($hook);ensure(count($view->links)===1 && $view->links[0][0]==="Seleda reports" && $view->links[0][1]->path==="/mod/seledascorm/dashboard.php","Summary audience lost shared entry");
+$view->links=[];\mod_seledascorm\local\summary_access::$permitted=false;gate::$designer=true;\mod_seledascorm\hook_callbacks::extend_primary($hook);ensure(count($view->links)===1 && $view->links[0][1]->path==="/mod/seledascorm/dashboard.php","Designer lost shared entry");gate::$designer=false;
 $navguest=true;ensure(!policy::visible(),'Guest saw reports link');$navguest=false;$navloggedin=false;
 ensure(!policy::visible(),'Logged-out visitor saw reports link');
 echo "PASS: dynamic role choices, multiple roles, default roles, administrators, empty selection, permission gate and actual navigation hook\n";

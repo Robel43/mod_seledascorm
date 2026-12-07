@@ -5,6 +5,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/../../report/timhirt_reporting.php');
 require_once(__DIR__ . '/../../report/seleda_usage.php');
 require_once(__DIR__ . '/report_view.php');
+require_once(__DIR__ . '/report_grading.php');
 
 /** Compact learning measures from already-authorised records. Never writes grades. */
 final class learning_insights {
@@ -52,7 +53,8 @@ final class learning_insights {
                 $attempt['first'] = min($attempt['first'], (int)$track->timemodified);
             }
             if (in_array($track->element, ['cmi.core.lesson_status','cmi.completion_status','cmi.success_status'], true) && $track->value !== '') {
-                $attempt['statuses'][$sco][$track->element] = $track->value; $attempt['reached'][$sco] = true;
+                $attempt['statuses'][$sco][$track->element] = $track->value;
+                if (!in_array($track->value, ['not attempted', 'unknown'], true)) $attempt['reached'][$sco] = true;
             }
             if (in_array($track->element, ['cmi.core.score.raw','cmi.score.raw'], true) && is_numeric($track->value) && isset($this->pages[$sco])) { $attempt['scores'][$sco] = (float)$track->value; }
             if ($track->element === 'x.start.time') { $attempt['reached'][$sco] = true; }
@@ -147,17 +149,18 @@ final class learning_insights {
             $timed=array_filter($person['attempts'],function($v){return $v['timeknown'];});
             $ms=$timed ? array_sum(array_column($timed,'ms')) : null;
             if ($ms!==null) $times[]=$ms;
-            if ($a['percent']!==null) $percents[]=$a['percent'];
+            $gradepercent=report_grading::select($person['attempts'], $this->activity);
+            if ($gradepercent!==null) $percents[]=$gradepercent;
             $scored=array_values(array_filter($person['attempts'],function($v){return $v['percent']!==null;}));
             if (count($scored)>1) $improvements[]=end($scored)['percent']-$scored[0]['percent'];
             foreach ($pagecounts as $sco=>&$p) {
                 if (array_key_exists($sco,$a['pagetimems'])) $p['times'][]=$a['pagetimems'][$sco];
-                if (empty($a['reached'][$sco]) && empty($a['statuses'][$sco])) { if ($a['pagestate'][$sco]==='unavailable') $p['unknown']++; continue; }
+                if (empty($a['reached'][$sco])) { if ($a['pagestate'][$sco]==='unavailable') $p['unknown']++; continue; }
                 $p['reached']++; $status=$a['statuses'][$sco]??[];
                 if (array_intersect($status,['passed','completed'])) $p['completed']++;
                 else { $p['unfinished']++; $p['inprogress']++; }
             } unset($p);
-            $people[$id]=$person+['result'=>$a['result'],'pagescompleted'=>$a['pagescompleted'],'pagesinprogress'=>$a['pagesinprogress'],'pagesnotstarted'=>$a['pagesnotstarted'],'pagestotal'=>$a['pagestotal'],'progress'=>$a['status']==='unknown'?null:($a['pagestotal']?$a['pagescompleted']/$a['pagestotal']:null), 'maximum'=>(float)($this->activity->maxgrade??100),'status'=>$a['status'],'latest'=>$latest,'attemptcount'=>count($person['attempts']),'score'=>$a['score'],'percent'=>$a['percent'],'grading'=>$mode,'ms'=>$ms,
+            $people[$id]=$person+['result'=>$a['result'],'pagescompleted'=>$a['pagescompleted'],'pagesinprogress'=>$a['pagesinprogress'],'pagesnotstarted'=>$a['pagesnotstarted'],'pagestotal'=>$a['pagestotal'],'progress'=>$a['status']==='unknown'?null:($a['pagestotal']?$a['pagescompleted']/$a['pagestotal']:null), 'maximum'=>(float)($this->activity->maxgrade??100),'status'=>$a['status'],'latest'=>$latest,'attemptcount'=>count($person['attempts']),'score'=>$gradepercent===null?null:$gradepercent*(float)($this->activity->maxgrade??100)/100,'percent'=>$gradepercent,'latestpercent'=>$a['percent'],'grading'=>$mode,'ms'=>$ms,
                 'last'=>max(array_column($person['attempts'],'last')),'first'=>min(array_column($person['attempts'],'first'))];
         }
         foreach ($people as &$person) { $person['needsattention']=report_view::attention($person,$this->now); $statuses[$person['status']]++; } unset($person);

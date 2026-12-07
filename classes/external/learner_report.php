@@ -32,6 +32,9 @@ final class learner_report extends external_api {
                 !in_array($p['tab'],['answers','attempts','technical'],true)) throw new \invalid_parameter_exception('Invalid report selection');
         [$activity,$cm,$course]=service::activity($p['cmid']);
         self::validate_context($cm->context);
+        if ($p['tab'] === 'technical') {
+            require_capability('mod/seledascorm:viewtechnical', $cm->context);
+        }
         $scope=json_decode($p['filters'],true);
         if (!is_array($scope) || array_diff(array_keys($scope),['role','from','to','block','type']))
             throw new \invalid_parameter_exception('Invalid reporting filters');

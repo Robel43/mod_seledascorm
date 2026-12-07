@@ -79,6 +79,7 @@ let page;
             }
             if (screen === 'learner') {
                 await page.getByRole('link', {name: 'Incorrect', exact: true}).click();
+                await page.locator('.tr-page[open]').first().waitFor();
                 assert(await page.locator('.tr-page[open]').count(), 'Weakest page expanded');
             }
             await page.evaluate(() => {

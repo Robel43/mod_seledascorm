@@ -12,6 +12,8 @@ require_once($CFG->libdir . '/testing/generator/lib.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->dirroot . '/mod/seledascorm/report/timhirt_reporting.php');
 \core\session\manager::set_user(get_admin());
+// Disposable CI only: first-login tours must not obscure report navigation checks.
+$DB->set_field('tool_usertours_tours', 'enabled', 0);
 $g = new testing_data_generator();
 $course = $g->create_course(['fullname' => 'Teacher report visual checks', 'shortname' => 'seleda-visual']);
 $activity = $g->create_module('seledascorm', ['course' => $course->id, 'name' => 'Cells and organelles', 'grademethod' => 1]);

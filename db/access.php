@@ -49,39 +49,6 @@ $capabilities = array(
         )
     ),
 
-    'mod/seledascorm:viewdesignanalytics' => [
-        'captype' => 'read',
-        'contextlevel' => CONTEXT_MODULE,
-        'archetypes' => [],
-    ],
-    'mod/seledascorm:viewtechnical' => [
-        'riskbitmask' => RISK_PERSONAL,
-        'captype' => 'read',
-        'contextlevel' => CONTEXT_MODULE,
-        'archetypes' => [],
-    ],
-    'mod/seledascorm:viewsummary' => [
-        'captype' => 'read',
-        'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => [],
-    ],
-    'mod/seledascorm:viewschoolreports' => [
-        'captype' => 'read',
-        'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => [],
-    ],
-    'mod/seledascorm:viewmanagementreports' => [
-        'captype' => 'read',
-        'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => [],
-    ],
-    'mod/seledascorm:viewfollowup' => [
-        'riskbitmask' => RISK_PERSONAL,
-        'captype' => 'read',
-        'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => [],
-    ],
-
     'mod/seledascorm:skipview' => array(
 
         'captype' => 'read',
@@ -130,14 +97,4 @@ $capabilities = array(
         'contextlevel' => CONTEXT_MODULE,
         'archetypes' => array()
     ),
-
-    'mod/seledascorm:manageembeddededitor' => array(
-        'riskbitmask' => RISK_CONFIG | RISK_DATALOSS,
-
-        'captype' => 'write',
-        'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => array(
-            'manager' => CAP_ALLOW
-        )
-    )
 );

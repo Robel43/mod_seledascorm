@@ -27,15 +27,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
     [
-        'classname' => 'mod_seledascorm\\task\\summary_cache',
-        'blocking' => 0,
-        'minute' => '*/10',
-        'hour' => '*',
-        'day' => '*',
-        'month' => '*',
-        'dayofweek' => '*',
-    ],
-    [
         'classname' => 'mod_seledascorm\task\cron_task',
         'blocking' => 0,
         'minute' => '*/5',

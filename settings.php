@@ -16,152 +16,14 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-// Register the styles management admin page so it is reachable from
-// `/admin/settings.php` and from a dedicated link below.
-if ($hassiteconfig) {
-    $ADMIN->add(
-        'modsettings',
-        new admin_externalpage(
-            'mod_seledascorm_styles',
-            get_string('stylesmanager', 'mod_seledascorm'),
-            new moodle_url('/mod/seledascorm/admin/styles.php'),
-            ['moodle/site:config', 'mod/seledascorm:manageembeddededitor']
-        )
-    );
-}
-
 if ($ADMIN->fulltree) {
     require_once($CFG->dirroot . '/mod/seledascorm/locallib.php');
     $yesno = [0 => get_string('no'),
                    1 => get_string('yes')];
 
-    // Site branding. Moodle presents new plugin settings during the web
-    // installation/upgrade flow, so these fields form the first-run Seleda
-    // branding step and remain editable later from Site administration.
-    $settings->add(new admin_setting_heading(
-        'mod_seledascorm/brandingsettings',
-        get_string('brandingsettings', 'mod_seledascorm'),
-        get_string('brandingsettings_desc', 'mod_seledascorm')
-    ));
-
-    $settings->add(new admin_setting_requiredtext(
-        'mod_seledascorm/brandname',
-        get_string('brandname', 'mod_seledascorm'),
-        get_string('brandname_desc', 'mod_seledascorm'),
-        'Seleda',
-        PARAM_TEXT
-    ));
-
-    $brandlogosetting = new admin_setting_configstoredfile(
-        'mod_seledascorm/brandlogo',
-        get_string('brandlogo', 'mod_seledascorm'),
-        get_string('brandlogo_desc', 'mod_seledascorm'),
-        'brandinglogo',
-        0,
-        [
-            'maxfiles' => 1,
-            'subdirs' => 0,
-            'accepted_types' => ['.png', '.jpg', '.jpeg', '.webp', '.svg'],
-        ]
-    );
-    $brandlogosetting->set_updatedcallback('purge_all_caches');
-    $settings->add($brandlogosetting);
-
-    // Global reports-link visibility; the reporting capability remains mandatory.
-    $settings->add(new admin_setting_heading(
-        'mod_seledascorm/reportnavigationsettings',
-        get_string('rptnavsettings', 'mod_seledascorm'), ''
-    ));
-    $settings->add(new \mod_seledascorm\local\report_role_setting());
-    foreach (['designer', 'school', 'management'] as $audience) {
-        $settings->add(new \mod_seledascorm\local\report_audience_setting($audience));
-    }
-
-    // Embedded editor settings.
-    $settings->add(new admin_setting_heading('seledascorm/embeddededitorsettings',
-        get_string('embeddededitorsettings', 'mod_seledascorm'), ''));
-
-    $editormodedesc = get_string('editormodedesc', 'mod_seledascorm');
-
-    $editormodes = [
-        'online' => get_string('editormodeonline', 'mod_seledascorm'),
-        'embedded' => get_string('editormodeembedded', 'mod_seledascorm'),
-    ];
-    $settings->add(new admin_setting_configselect('seledascorm/editormode',
-        get_string('editormode', 'mod_seledascorm'), $editormodedesc,
-        'embedded', $editormodes));
-
-    $settings->add(new \mod_seledascorm\admin\admin_setting_embeddededitor(
-        get_string('embeddededitorstatus', 'mod_seledascorm'),
-        ''
-    ));
-
-    // Inline style ZIP upload (native filemanager). Each dropped .zip is
-    // validated + extracted + registered on save; the file is then
-    // removed from the filearea so the next render starts clean.
-    $settings->add(new \mod_seledascorm\admin\admin_setting_stylesupload(
-        'seledascorm/styles_drops',
-        get_string('stylesupload_label', 'mod_seledascorm'),
-        get_string('stylesupload_hint', 'mod_seledascorm',
-            display_size(\mod_seledascorm\local\styles_service::get_max_zip_size())),
-        'styles_drops',
-        0,
-        [
-            'accepted_types' => ['.zip'],
-            'maxbytes' => \mod_seledascorm\local\styles_service::get_max_zip_size(),
-            'maxfiles' => -1,
-            'subdirs' => 0,
-        ]
-    ));
-
-    // Uploaded styles list (checkbox per style + per-row delete link).
-    $settings->add(new \mod_seledascorm\admin\admin_setting_stylesuploaded(
-        'seledascorm/styles_uploaded'
-    ));
-
-    // Built-in styles list (checkbox per style).
-    $settings->add(new \mod_seledascorm\admin\admin_setting_stylesbuiltins(
-        'seledascorm/styles_builtins'
-    ));
-
-    $settings->add(new admin_setting_configcheckbox(
-        'seledascorm/stylesblockimport',
-        get_string('stylesblockimport', 'mod_seledascorm'),
-        get_string('stylesblockimport_desc', 'mod_seledascorm'),
-        0
-    ));
-
-    // JavaScript to toggle connection settings visibility based on editor mode.
-    $connectionsettingsdesc = '<script>
-document.addEventListener("DOMContentLoaded", function() {
-    var modeSelect = document.getElementById("id_s_seledascorm_editormode");
-    if (!modeSelect) return;
-    var connectionIds = [
-        "admin-connectionsettings", "admin-exeonlinebaseuri", "admin-providername",
-        "admin-providerversion", "admin-hmackey1", "admin-tokenexpiration"
-    ];
-    var embeddedWidget = document.querySelector(".mod_seledascorm-admin-embedded-editor-setting");
-    function toggleConnectionSettings() {
-        var show = (modeSelect.value === "online");
-        connectionIds.forEach(function(id) {
-            var el = document.getElementById(id);
-            if (el) el.style.display = show ? "" : "none";
-        });
-        if (embeddedWidget) embeddedWidget.style.display = (modeSelect.value === "embedded") ? "" : "none";
-        ["admin-styles_drops", "admin-styles_uploaded", "admin-styles_builtins",
-            "admin-stylesblockimport"].forEach(function(id) {
-            var el = document.getElementById(id);
-            if (el) el.style.display = (modeSelect.value === "embedded") ? "" : "none";
-        });
-    }
-    modeSelect.addEventListener("change", toggleConnectionSettings);
-    toggleConnectionSettings();
-});
-</script>';
-
     // Connection settings.
     $settings->add(new admin_setting_heading('seledascorm/connectionsettings',
-        get_string('exeonline:connectionsettings', 'mod_seledascorm'), $connectionsettingsdesc));
+        get_string('exeonline:connectionsettings', 'mod_seledascorm'), ''));
 
     $settings->add(new admin_setting_configtext('seledascorm/exeonlinebaseuri',
         get_string('exeonline:baseuri', 'mod_seledascorm'),
@@ -332,12 +194,6 @@ document.addEventListener("DOMContentLoaded", function() {
                                                     get_string('updatefreq', 'mod_seledascorm'),
                                                     get_string('updatefreqdesc', 'mod_seledascorm'),
                                                     0, seledascorm_get_updatefreq_array()));
-
-    $settings->add(new admin_setting_configtext('seledascorm/reporthelpthreshold',
-        get_string('trhelpthreshold', 'mod_seledascorm'),
-        get_string('trhelpthresholddesc', 'mod_seledascorm'), 50, PARAM_INT));
-    $settings->add(new admin_setting_configtext('seledascorm/summaryminimum',
-        get_string('srminimum', 'mod_seledascorm'), get_string('srminimumdesc', 'mod_seledascorm'), 5, PARAM_INT));
 
     // Admin level settings.
     $settings->add(new admin_setting_heading('seledascorm/adminsettings', get_string('adminsettings', 'mod_seledascorm'), ''));

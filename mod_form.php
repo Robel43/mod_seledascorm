@@ -26,7 +26,6 @@ class mod_seledascorm_mod_form extends moodleform_mod {
     public function definition() {
         global $CFG, $COURSE, $OUTPUT;
         $cfgseledascorm = get_config('seledascorm');
-        $brandname = seledascorm_get_brand_name();
 
         $mform = $this->_form;
 
@@ -60,19 +59,11 @@ class mod_seledascorm_mod_form extends moodleform_mod {
             SELEDASCORM_TYPE_LOCAL => get_string('typelocal', 'mod_seledascorm'),
         ];
         $defaulttype = SELEDASCORM_TYPE_LOCAL;
-        if (seledascorm_embedded_editor_available()) {
-            if ($editmode) {
-                $seledascormtypes[SELEDASCORM_TYPE_EMBEDDED] = get_string('editwithbrand', 'mod_seledascorm', $brandname);
-            } else {
-                $seledascormtypes[SELEDASCORM_TYPE_EMBEDDED] = get_string('createwithbrand', 'mod_seledascorm', $brandname);
-                $defaulttype = SELEDASCORM_TYPE_EMBEDDED;
-            }
-        } else if (!empty($cfgseledascorm->exeonlinebaseuri)) {
+        if (!empty($cfgseledascorm->exeonlinebaseuri)) {
             if ($editmode) {
                 $seledascormtypes[SELEDASCORM_TYPE_SELEDASCORMNET] = get_string('typeseledascormedit', 'mod_seledascorm');
             } else {
                 $seledascormtypes[SELEDASCORM_TYPE_SELEDASCORMNET] = get_string('typeseledascormcreate', 'mod_seledascorm');
-                $defaulttype = SELEDASCORM_TYPE_SELEDASCORMNET;
             }
         }
 
@@ -90,7 +81,6 @@ class mod_seledascorm_mod_form extends moodleform_mod {
 
         $nonfilepickertypes = [
                 SELEDASCORM_TYPE_SELEDASCORMNET,
-                SELEDASCORM_TYPE_EMBEDDED,
             ];
         // Reference.
         $mform->addElement('select', 'seledascormtype', get_string('seledascormtype', 'mod_seledascorm'), $seledascormtypes);
@@ -100,7 +90,7 @@ class mod_seledascorm_mod_form extends moodleform_mod {
         $mform->addElement('text', 'packageurl', get_string('packageurl', 'mod_seledascorm'), array('size' => 60));
         $mform->setType('packageurl', PARAM_RAW);
         $mform->addHelpButton('packageurl', 'packageurl', 'seledascorm');
-        $mform->hideIf('packageurl', 'seledascormtype', 'in', [SELEDASCORM_TYPE_LOCAL, SELEDASCORM_TYPE_SELEDASCORMNET, SELEDASCORM_TYPE_EMBEDDED]);
+        $mform->hideIf('packageurl', 'seledascormtype', 'in', [SELEDASCORM_TYPE_LOCAL, SELEDASCORM_TYPE_SELEDASCORMNET]);
         // Workarround to hide static element.
         $group = [];
         $staticelement = $mform->createElement('static', 'onlinetypehelp', '',
@@ -109,17 +99,9 @@ class mod_seledascorm_mod_form extends moodleform_mod {
         $group[] =& $staticelement;
         $mform->addGroup($group, 'typehelpgroup', '', ' ', false);
         $mform->hideIf('typehelpgroup', 'seledascormtype', 'noteq', SELEDASCORM_TYPE_SELEDASCORMNET);
-        // Embedded editor help text.
-        $embeddedgroup = [];
-        $embeddedelement = $mform->createElement('static', 'embeddedtypehelp', '',
-                                                get_string('embeddedtypehelp', 'mod_seledascorm'));
-        $embeddedelement->updateAttributes(['class' => 'font-weight-bold']);
-        $embeddedgroup[] =& $embeddedelement;
-        $mform->addGroup($embeddedgroup, 'embeddedtypehelpgroup', '', ' ', false);
-        $mform->hideIf('embeddedtypehelpgroup', 'seledascormtype', 'noteq', SELEDASCORM_TYPE_EMBEDDED);
         // New local package upload.
         $filemanageroptions = array();
-        $filemanageroptions['accepted_types'] = array('.zip', '.xml', '.elpx');
+        $filemanageroptions['accepted_types'] = array('.zip', '.xml');
         $filemanageroptions['maxbytes'] = 0;
         $filemanageroptions['maxfiles'] = 1;
         $filemanageroptions['subdirs'] = 0;
@@ -332,8 +314,6 @@ class mod_seledascorm_mod_form extends moodleform_mod {
         $this->add_edit_online_buttons('editonlinearr');
         $mform->hideIf('editonlinearr', 'seledascormtype', 'noteq', SELEDASCORM_TYPE_SELEDASCORMNET);
 
-        // Hide updatefreq for embedded type.
-        $mform->hideIf('updatefreq', 'seledascormtype', 'eq', SELEDASCORM_TYPE_EMBEDDED);
     }
 
     /**
@@ -490,8 +470,7 @@ class mod_seledascorm_mod_form extends moodleform_mod {
                 } else if (strtolower(substr($file->get_filename(), -3)) == 'xml') {
                     $errors['packagefile'] = get_string('invalidmanifestname', 'mod_seledascorm');
                 } else if (strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION)) === 'elpx') {
-                    // .elpx is an eXeLearning project file, not a SCORM package.
-                    // It will be imported by the embedded editor and exported as SCORM on save.
+                    $errors['packagefile'] = get_string('elpxneedsconversion', 'mod_seledascorm');
                 } else {
                     // Validate this SELEDASCORM package.
                     $errors = array_merge($errors, seledascorm_validate_package($file));
@@ -502,8 +481,6 @@ class mod_seledascorm_mod_form extends moodleform_mod {
                 // Make sure updatefreq is not set if using normal local file, as seledascormnet received file will be local.
                 $errors['updatefreq'] = get_string('updatefreq_error', 'mod_seledascorm');
             }
-        } else if ($type === SELEDASCORM_TYPE_EMBEDDED) {
-            // Embedded editor handles everything via editor/save.php, no validation needed here.
         } else if ($type === SELEDASCORM_TYPE_EXTERNAL) {
             $reference = $data['packageurl'];
             // Syntax check.

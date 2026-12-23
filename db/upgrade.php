@@ -101,5 +101,12 @@ function xmldb_seledascorm_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026091400, 'seledascorm');
     }
 
+    if ($oldversion < 2026122301) {
+        // Published Studio activities already store their package in the local file area.
+        $DB->set_field('seledascorm', 'seledascormtype', 'local', ['seledascormtype' => 'embedded']);
+        unset_config('editormode', 'seledascorm');
+        upgrade_mod_savepoint(true, 2026122301, 'seledascorm');
+    }
+
     return true;
 }

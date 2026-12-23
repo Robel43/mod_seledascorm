@@ -148,7 +148,6 @@ if (!empty($errors)) {
 // carry the eXeLearning source. Uploaded packages are only played and are
 // deliberately not held to this -- see settings.php mandatoryfileslist. Refuse
 // a source-less save rather than strand the activity with nothing to edit.
-// editor/save.php runs the same check for the embedded editor.
 $packer = get_file_packer('application/zip');
 if (!\mod_seledascorm\seledascorm_package::has_editable_source($tmpfile->list_files($packer))) {
     $tmpfile->delete();

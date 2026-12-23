@@ -31,9 +31,6 @@ define('SELEDASCORM_TYPE_LOCALSYNC', 'localsync');
 define('SELEDASCORM_TYPE_EXTERNAL', 'external');
 /** SELEDASCORM_TYPE_AICCURL = external AICC url */
 define('SELEDASCORM_TYPE_AICCURL', 'aiccurl');
-/** SELEDASCORM_TYPE_EMBEDDED = embedded static editor */
-define('SELEDASCORM_TYPE_EMBEDDED', 'embedded');
-
 define('SELEDASCORM_TOC_SIDE', 0);
 define('SELEDASCORM_TOC_HIDDEN', 1);
 define('SELEDASCORM_TOC_POPUP', 2);
@@ -57,55 +54,6 @@ define('SELEDASCORM_DISPLAY_ATTEMPTSTATUS_MY', 2);
 define('SELEDASCORM_DISPLAY_ATTEMPTSTATUS_ENTRY', 3);
 
 define('SELEDASCORM_EVENT_TYPE_OPEN', 'open');
-
-/**
- * Return the site-specific product name used by the embedded Seleda editor.
- *
- * The technical Moodle component remains mod_seledascorm; this setting controls
- * only product-facing branding owned by the plugin/editor.
- *
- * @return string
- */
-function seledascorm_get_brand_name(): string {
-    $name = trim((string) get_config('mod_seledascorm', 'brandname'));
-    return $name !== '' ? $name : 'Seleda';
-}
-
-/**
- * Return the configured branding logo URL, or null when the bundled Seleda
- * logo should be used.
- *
- * @return moodle_url|null
- */
-function seledascorm_get_brand_logo_url(): ?moodle_url {
-    $context = context_system::instance();
-    $fs = get_file_storage();
-    $files = $fs->get_area_files(
-        $context->id,
-        'mod_seledascorm',
-        'brandinglogo',
-        0,
-        'sortorder, filepath, filename',
-        false
-    );
-    if (!$files) {
-        return null;
-    }
-
-    /** @var stored_file $file */
-    $file = reset($files);
-    $url = moodle_url::make_pluginfile_url(
-        $file->get_contextid(),
-        $file->get_component(),
-        $file->get_filearea(),
-        $file->get_itemid(),
-        $file->get_filepath(),
-        $file->get_filename(),
-        false
-    );
-    $url->param('rev', $file->get_timemodified());
-    return $url;
-}
 
 define('SELEDASCORM_EVENT_TYPE_CLOSE', 'close');
 
@@ -223,46 +171,6 @@ function seledascorm_add_instance($seledascorm, $mform=null) {
         if ($filename !== false) {
             $record->reference = $filename;
         }
-    } else if ($seledascorm->seledascormtype === SELEDASCORM_TYPE_EMBEDDED) {
-        // Embedded type: user may optionally upload an .elpx project file.
-        if (!empty($seledascorm->packagefile)) {
-            $fs = get_file_storage();
-            $fs->delete_area_files($context->id, 'mod_seledascorm', 'package');
-            file_save_draft_area_files($seledascorm->packagefile, $context->id, 'mod_seledascorm', 'package',
-                0, array('subdirs' => 0, 'maxfiles' => 1));
-            $files = $fs->get_area_files($context->id, 'mod_seledascorm', 'package', 0, '', false);
-            $file = reset($files);
-            if ($file) {
-                $record->reference = $file->get_filename();
-            }
-        } else {
-            // No file uploaded: create default package so there is something to parse.
-            $fs = get_file_storage();
-            $templatename = get_config('seledascorm', 'template');
-            $templatefile = false;
-            $fileinfo = [
-                'contextid' => $context->id,
-                'component' => 'mod_seledascorm',
-                'filearea' => 'package',
-                'itemid' => 0,
-                'filepath' => '/',
-                'filename' => 'default_package.zip',
-                'userid' => $USER->id,
-                'source' => 'default_package.zip',
-                'author' => fullname($USER),
-                'license' => 'unknown',
-            ];
-            if (! empty($templatename)) {
-                $templatefile = $fs->get_file(1, 'seledascorm', 'config', 0, '/', ltrim($templatename, '/'));
-            }
-            if ($templatefile) {
-                $file = $fs->create_file_from_storedfile($fileinfo, $templatefile);
-            } else {
-                $defaultpackagepath = $CFG->dirroot . '/mod/seledascorm/data/default_package.zip';
-                $file = $fs->create_file_from_pathname($fileinfo, $defaultpackagepath);
-            }
-            $record->reference = $file->get_filename();
-        }
     } else if ($record->seledascormtype === SELEDASCORM_TYPE_LOCAL) {
         // Store the package and verify.
         if (!empty($seledascorm->packagefile)) {
@@ -299,7 +207,6 @@ function seledascorm_add_instance($seledascorm, $mform=null) {
     $record->cmid = $cmid;
 
     // Skip parse for .elpx files: they are eXeLearning project files, not SCORM packages.
-    // The embedded editor will import the .elpx and export a proper SCORM package on save.
     $skipparse = false;
     if (!empty($record->reference)) {
         $ext = strtolower(pathinfo($record->reference, PATHINFO_EXTENSION));
@@ -362,21 +269,7 @@ function seledascorm_update_instance($seledascorm, $mform=null) {
         $seledascorm->seledascormtype = SELEDASCORM_TYPE_LOCAL;
     }
 
-    if ($seledascorm->seledascormtype === SELEDASCORM_TYPE_EMBEDDED) {
-        // Embedded editor saves are handled via editor/save.php.
-        // But user may re-upload an .elpx file via the settings form.
-        if (!empty($seledascorm->packagefile)) {
-            $fs = get_file_storage();
-            $fs->delete_area_files($context->id, 'mod_seledascorm', 'package');
-            file_save_draft_area_files($seledascorm->packagefile, $context->id, 'mod_seledascorm', 'package',
-                0, array('subdirs' => 0, 'maxfiles' => 1));
-            $files = $fs->get_area_files($context->id, 'mod_seledascorm', 'package', 0, '', false);
-            $file = reset($files);
-            if ($file) {
-                $seledascorm->reference = $file->get_filename();
-            }
-        }
-    } else if ($seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCAL) {
+    if ($seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCAL) {
         if (!empty($seledascorm->packagefile)) {
             $fs = get_file_storage();
             $fs->delete_area_files($context->id, 'mod_seledascorm', 'package');
@@ -423,7 +316,6 @@ function seledascorm_update_instance($seledascorm, $mform=null) {
     $seledascorm->cmid = $cmid;
 
     // Skip parse for .elpx files: they are eXeLearning project files, not SCORM packages.
-    // The embedded editor will import the .elpx and export a proper SCORM package on save.
     $skipparse = false;
     if (!empty($seledascorm->reference)) {
         $ext = strtolower(pathinfo($seledascorm->reference, PATHINFO_EXTENSION));
@@ -1114,37 +1006,6 @@ function seledascorm_get_file_info($browser, $areas, $course, $cm, $context, $fi
 function seledascorm_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options=array()) {
     global $CFG, $DB;
 
-    // Site branding logo is stored in system context because it belongs to the
-    // Seleda plugin as a whole rather than to a single course activity.
-    if ($context->contextlevel === CONTEXT_SYSTEM && $filearea === 'brandinglogo') {
-        require_login();
-
-        $itemid = (int) array_shift($args);
-        if ($itemid !== 0 || empty($args)) {
-            return false;
-        }
-
-        $filename = array_pop($args);
-        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
-        $fs = get_file_storage();
-        $file = $fs->get_file(
-            $context->id,
-            'mod_seledascorm',
-            'brandinglogo',
-            0,
-            $filepath,
-            $filename
-        );
-        if (!$file || $file->is_directory()) {
-            return false;
-        }
-
-        // Branding images are uploaded by a site administrator and are rendered
-        // as image/background assets inside the same-origin embedded editor.
-        $options['dontforcesvgdownload'] = true;
-        send_stored_file($file, DAYSECS, 0, false, $options);
-    }
-
     if ($context->contextlevel != CONTEXT_MODULE) {
         return false;
     }
@@ -1179,7 +1040,7 @@ function seledascorm_pluginfile($course, $cm, $context, $filearea, $args, $force
         }
         $revision = (int)array_shift($args); // Prevents caching problems - ignored here.
         $relativepath = implode('/', $args);
-        // Try with revision first (used by embedded editor), fallback to itemid=0.
+        // Try with revision first, fallback to itemid=0.
         $fullpath = "/$context->id/mod_seledascorm/package/$revision/$relativepath";
         $fs = get_file_storage();
         if (!$fs->get_file_by_hash(sha1($fullpath))) {
@@ -1372,7 +1233,6 @@ function seledascorm_version_check($seledascormversion, $version='') {
 function seledascorm_dndupload_register() {
     return array('files' => array(
         array('extension' => 'zip', 'message' => get_string('dnduploadseledascorm', 'mod_seledascorm')),
-        array('extension' => 'elpx', 'message' => get_string('dnduploadseledascorm', 'mod_seledascorm')),
     ));
 }
 
@@ -2051,66 +1911,8 @@ function mod_seledascorm_core_calendar_get_event_action_string(string $eventtype
     return get_string($identifier, 'mod_seledascorm', $modulename);
 }
 
-/**
- * Get the local dist/static directory for the embedded editor.
- *
- * @return string
- */
-function seledascorm_get_embedded_editor_local_static_dir(): string {
-    $dir = \mod_seledascorm\local\embedded_editor_source_resolver::get_active_dir();
-    if ($dir !== null) {
-        return $dir;
-    }
-
-    return \mod_seledascorm\local\embedded_editor_source_resolver::get_bundled_dir();
-}
-
-/**
- * Check whether the embedded editor uses local assets.
- *
- * @return bool
- */
-function seledascorm_embedded_editor_uses_local_assets(): bool {
-    return \mod_seledascorm\local\embedded_editor_source_resolver::has_local_source();
-}
-
-/**
- * Get the source used to read the embedded editor index HTML.
- *
- * @return string|null
- */
-function seledascorm_get_embedded_editor_index_source(): ?string {
-    return \mod_seledascorm\local\embedded_editor_source_resolver::get_index_source();
-}
-
-/**
- * Check if the embedded static editor is available.
- *
- * Checks the admin editor mode setting.
- *
- * @return bool True if the editor mode is 'embedded'.
- */
-function seledascorm_embedded_editor_available() {
-    $mode = get_config('seledascorm', 'editormode');
-    if ($mode === false) {
-        $mode = 'online';
-    }
-    return $mode === 'embedded';
-}
-
-/**
- * Check if the online eXeLearning editor is available.
- *
- * Checks that the editor mode is not 'embedded' and that the online base URI is configured.
- *
- * @return bool True if online editor mode is active and base URI is configured.
- */
 function seledascorm_online_editor_available() {
-    $mode = get_config('seledascorm', 'editormode');
-    if ($mode === false) {
-        $mode = 'online';
-    }
-    return ($mode !== 'embedded') && !empty(get_config('seledascorm', 'exeonlinebaseuri'));
+    return !empty(get_config('seledascorm', 'exeonlinebaseuri'));
 }
 
 /**
@@ -2157,11 +1959,6 @@ function seledascorm_extend_settings_navigation(settings_navigation $settings, n
         $page = $settings->get_page();
     }
 
-    if (has_capability('mod/seledascorm:viewdesignanalytics', $page->cm->context)) {
-        $url = new moodle_url('/mod/seledascorm/designer.php', ['id' => $page->cm->id]);
-        $seledascormnode->add(get_string('drreport', 'mod_seledascorm'), $url,
-            navigation_node::TYPE_CUSTOM, null, 'seledascormdesignerreport');
-    }
     if (has_capability('mod/seledascorm:viewreport', $page->cm->context)) {
         $url = new moodle_url('/mod/seledascorm/report.php', ['id' => $page->cm->id]);
         $seledascormnode->add(get_string("reports", "mod_seledascorm"), $url, navigation_node::TYPE_CUSTOM, null, 'seledascormreport');

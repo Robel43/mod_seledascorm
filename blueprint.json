@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/ateeducacion/moodle-playground/refs/heads/main/assets/blueprints/blueprint-schema.json",
   "preferredVersions": {
-    "php": "8.3",
-    "moodle": "4.5"
+    "php": "8.2",
+    "moodle": "4.3"
   },
   "landingPage": "/course/view.php?id=2",
   "constants": {
@@ -30,13 +30,7 @@
       "step": "installMoodlePlugin",
       "pluginType": "mod",
       "pluginName": "seledascorm",
-      "url": "https://github.com/Robel43/mod_seledascorm/archive/refs/heads/main.zip"
-    },
-    {
-      "step": "setConfig",
-      "name": "editormode",
-      "value": "embedded",
-      "plugin": "seledascorm"
+      "url": "https://github.com/Robel43/mod_seledascorm/archive/refs/heads/skillstoadpt.zip"
     },
     {
       "step": "setConfig",
@@ -47,7 +41,7 @@
     {
       "step": "setConfig",
       "name": "providerversion",
-      "value": "4.5",
+      "value": "4.3",
       "plugin": "seledascorm"
     },
     {

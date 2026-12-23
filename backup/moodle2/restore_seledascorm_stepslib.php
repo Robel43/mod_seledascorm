@@ -71,6 +71,9 @@ class restore_seledascorm_activity_structure_step extends restore_activity_struc
         $data = (object)$data;
         $oldid = $data->id;
 
+        if (($data->seledascormtype ?? '') === 'embedded') {
+            $data->seledascormtype = 'local';
+        }
         $data->course = $this->get_courseid();
 
         // Any changes to the list of dates that needs to be rolled should be same during course restore and course reset.

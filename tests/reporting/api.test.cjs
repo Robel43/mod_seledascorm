@@ -66,31 +66,3 @@ test('failed commits do not refresh completion and retry keeps the pending statu
     transport.throws=false;assert.equal(s.API.LMSCommit(''),'true');
     assert.match(transport.bodies.at(-1),/cmi__core__score__raw=90/);
 });
-
-test('usage sender stays bound to its learner, SCO and attempt after Moodle navigation', async() => {
-    const {sandbox, requests} = api();
-    const sender = sandbox.API.SeledaCreateUsageSender();
-    sandbox.seledascorm_current_node.scoid = 8;
-    assert.equal(await sender({v: 1, blocks: []}, true), true);
-    const request = requests[0];
-    const params = new URLSearchParams(request.options.body);
-    assert.equal(params.get('scoid'), '7');
-    assert.equal(params.get('attempt'), '1');
-    assert.equal(params.get('seleda_student'), 'learner-one');
-    assert.equal(params.get('sesskey'), 'key');
-    assert.equal(request.options.keepalive, true);
-    assert.equal(request.options.credentials, 'same-origin');
-    assert.equal(params.has('cmi__core__lesson_status'), false);
-});
-
-test('review and browse modes cannot obtain a usage sender', () => {
-    for (const mode of ['review', 'browse']) {
-        assert.equal(api(mode).sandbox.API.SeledaCreateUsageSender(), null);
-    }
-});
-
-test('transport failures report failure so the package can retry', async() => {
-    const {sandbox} = api();
-    sandbox.fetch = async() => {throw Error('offline');};
-    assert.equal(await sandbox.API.SeledaCreateUsageSender()({v: 1}, false), false);
-});

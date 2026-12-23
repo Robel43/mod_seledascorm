@@ -232,13 +232,13 @@ function seledascorm_parse($seledascorm, $full) {
     $newhash = $seledascorm->sha1hash;
 
     if ($seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCAL || $seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCALSYNC
-        || $seledascorm->seledascormtype === SELEDASCORM_TYPE_EMBEDDED) {
+    ) {
 
         $fs = get_file_storage();
         $packagefile = false;
         $packagefileimsmanifest = false;
 
-        if ($seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCAL || $seledascorm->seledascormtype === SELEDASCORM_TYPE_EMBEDDED) {
+        if ($seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCAL) {
             if ($packagefile = $fs->get_file($context->id, 'mod_seledascorm', 'package', 0, '/', $seledascorm->reference)) {
                 if ($packagefile->is_external_file()) { // Get zip file so we can check it is correct.
                     $packagefile->import_external_file_contents();
@@ -2313,8 +2313,7 @@ function seledascorm_get_sco_and_launch_url($seledascorm, $scoid, $context) {
         $scolaunchurl = "$CFG->wwwroot/pluginfile.php/$context->id/mod_seledascorm/imsmanifest/$seledascorm->revision/$launcher";
     } else if (
         $seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCAL ||
-        $seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCALSYNC ||
-        $seledascorm->seledascormtype === SELEDASCORM_TYPE_EMBEDDED
+        $seledascorm->seledascormtype === SELEDASCORM_TYPE_LOCALSYNC
     ) {
         // Note: do not convert this to use moodle_url().
         // SELEDASCORM does not work without slasharguments and moodle_url() encodes querystring vars.

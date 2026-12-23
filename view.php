@@ -187,26 +187,6 @@ if (empty($launch) && !$iselpx && ($seledascorm->displayattemptstatus == SELEDAS
 }
 echo $OUTPUT->box(format_module_intro('seledascorm', $seledascorm, $cm->id), '', 'intro');
 
-// Show embedded editor button if available and user has capability.
-// Show for embedded type OR when the package is an .elpx file (needs editor to convert to SCORM).
-if (($seledascorm->seledascormtype === SELEDASCORM_TYPE_EMBEDDED || $iselpx)
-    && seledascorm_embedded_editor_available()
-    && has_capability('moodle/course:update', context_course::instance($course->id))) {
-    $editorurl = new moodle_url('/mod/seledascorm/editor/index.php', [
-        'id' => $cm->id,
-        'sesskey' => sesskey(),
-    ]);
-    echo html_writer::start_div('d-flex mb-2');
-    echo html_writer::link($editorurl,
-        get_string('editwithbrand', 'mod_seledascorm', seledascorm_get_brand_name()), [
-            'class' => 'btn btn-primary',
-            'data-cmid' => $cm->id,
-            'data-editorurl' => $editorurl->out(false),
-            'data-activityname' => format_string($seledascorm->name),
-        ]);
-    echo html_writer::end_div();
-}
-
 if ($iselpx) {
     echo $OUTPUT->notification(get_string('elpxneedsconversion', 'mod_seledascorm'), 'warning');
 }

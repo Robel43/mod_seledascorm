@@ -122,13 +122,6 @@ class mod_seledascorm_renderer extends plugin_renderer_base {
             if (seledascorm_online_editor_available()) {
                 $returnto = new moodle_url("/mod/seledascorm/view.php", ['id' => $cm->id, 'forceview' => 1]);
                 $context['editaction'] = seledascorm_redirector::get_redirection_url($cm->id, $returnto)->out(false);
-            } else if (seledascorm_embedded_editor_available()) {
-                $context['editorurl'] = (new moodle_url('/mod/seledascorm/editor/index.php', [
-                    'id' => $cm->id,
-                    'sesskey' => sesskey(),
-                ]))->out(false);
-                $context['cmid'] = $cm->id;
-                $context['activityname'] = $seledascorm ? format_string($seledascorm->name) : '';
             }
         }
         return $this->render_from_template('mod_seledascorm/player_editexitbar', $context);

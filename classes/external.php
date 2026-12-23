@@ -567,7 +567,6 @@ class mod_seledascorm_external extends external_api {
         // Extra checks so only users with permissions can view other users attempts.
         if ($USER->id != $user->id) {
             require_capability('mod/seledascorm:viewreport', $context);
-            require_capability('mod/seledascorm:viewtechnical', $context);
             if (!groups_user_groups_visible(get_course($cm->course), $user->id, $cm)) {
                 throw new moodle_exception('nopermissiontoshow');
             }

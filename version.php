@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 9999999999; // Dev sentinel; CI packages a date-based version to register services and refresh cached assets.
-$plugin->release = 'dev'; // Dev value, overridden by CI/CD (semver from git tag).
-$plugin->requires = 2024100700; // Moodle 4.5+.
+$plugin->version = 2026122301;
+$plugin->release = '4.3.2-2';
+$plugin->requires = 2023100902; // Moodle 4.3.2.
 $plugin->component = 'mod_seledascorm'; // Full name of the plugin (used for diagnostics).
 $plugin->cron = 0;

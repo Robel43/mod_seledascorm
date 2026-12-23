@@ -21,9 +21,6 @@
     Context variables required for this template:
     * returnaction - URL for exit button
     * editaction - URL for eXeLearning Cloud edit (optional)
-    * editorurl - URL for embedded editor (optional)
-    * cmid - Course module ID (for embedded editor)
-    * activityname - Activity name (for embedded editor)
     * hasgrades - Whether activity has grades
     Example context (json):
     {
@@ -34,15 +31,6 @@
     <a class="btn btn-secondary" href="{{{returnaction}}}">
         {{#str}}exitactivity, mod_seledascorm{{/str}}
     </a>
-    {{#editorurl}}
-        <a class="btn btn-secondary mr-1"
-            href="{{{editorurl}}}"
-            data-cmid="{{cmid}}"
-            data-editorurl="{{{editorurl}}}"
-            data-activityname="{{activityname}}">
-            {{#str}}editembedded, mod_seledascorm{{/str}}
-        </a>
-    {{/editorurl}}
     {{#editaction}}
         {{#hasgrades}}
             <button type="button" class="btn btn-secondary mr-1" data-action="edit-seledascorm" data-editurl="{{{editaction}}}">

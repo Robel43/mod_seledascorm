@@ -1,9 +1,3 @@
-# Release ZIP exclusions, read by `make package` (rsync --exclude-from, or
-# scripts/package.py when rsync/zip are unavailable). A leading "/" anchors a
-# pattern to the plugin root; without it the pattern matches at ANY depth.
-# Anchor every root-only entry: the built editor under dist/static/ ships whole
-# and contains nested vendor/ directories (e.g. the SCORM 1.2 pipwerks wrapper)
-# that an unanchored "vendor/" silently drops.
 .DS_Store
 /.git
 /.github
@@ -12,8 +6,6 @@
 /.aider*
 /.claude
 /.distignore
-/.editor-version
-/.seleda-editor-ref
 /.env
 /.env.dist
 /.omc
@@ -34,3 +26,10 @@
 /scripts/
 /NUL
 /mod_seledascorm-*.zip
+
+/tests/
+/docs/
+/DEVELOPMENT.md
+/CHANGELOG.md
+/dist/
+/editor/

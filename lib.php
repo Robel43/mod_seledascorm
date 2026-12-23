@@ -1337,6 +1337,9 @@ function seledascorm_validate_package($file) {
             return [];
         }
     }
+    if (!$badmanifestpresent && \mod_seledascorm\local\web_package::entry($filelist)) {
+        return [];
+    }
     if (!$aiccfound) {
         if ($badmanifestpresent) {
             $errors['packagefile'] = get_string('badimsmanifestlocation', 'mod_seledascorm');

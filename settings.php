@@ -126,7 +126,7 @@ if ($ADMIN->fulltree) {
 
     $settings->add(new admin_setting_configselect_with_advanced('seledascorm/hidetoc',
         get_string('hidetoc', 'mod_seledascorm'), get_string('hidetocdesc', 'mod_seledascorm'),
-        ['value' => 0, 'adv' => true], seledascorm_get_hidetoc_array()));
+        ['value' => SELEDASCORM_TOC_POPUP, 'adv' => true], seledascorm_get_hidetoc_array()));
 
     $settings->add(new admin_setting_configselect_with_advanced('seledascorm/nav',
         get_string('nav', 'mod_seledascorm'), get_string('navdesc', 'mod_seledascorm'),

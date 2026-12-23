@@ -229,7 +229,6 @@ M.mod_seledascorm.init = function(Y, nav_display, navposition_left, navposition_
             obj.setAttribute('allowfullscreen', 'allowfullscreen');
             obj.setAttribute('webkitallowfullscreen', 'webkitallowfullscreen');
             obj.setAttribute('mozallowfullscreen', 'mozallowfullscreen');
-            obj.setAttribute('onload', "seledascorm_iframe_onload(this)");
             var labelEl = document.createElement('div');
             labelEl.innerHTML = node.label || '';
             var frameTitle = (labelEl.textContent || labelEl.innerText || '').replace(/\s+/g, ' ').trim().replace(/ \| [^|]*$/, '').replace(/["']/g, '');
@@ -394,13 +393,6 @@ M.mod_seledascorm.init = function(Y, nav_display, navposition_left, navposition_
             var cwidth = parseInt(seledascorm_toc_node.getComputedStyle('width'), 10);
             if (cwidth > (maxwidth - 1)) {
                 seledascorm_toc_node.setStyle('width', (maxwidth - 50));
-            }
-
-            let layout = document.querySelector('#seledascorm_layout');
-            let iFrame = document.querySelector('#seledascorm_object');
-            if (iFrame.contentWindow.document.body && layout) {
-                iFrame.style.height = (iFrame.contentWindow.document.body.scrollHeight + 50) + 'px';
-                layout.style.height = (iFrame.contentWindow.document.body.scrollHeight + 50) + 'px';
             }
         };
 
@@ -1029,33 +1021,4 @@ M.mod_seledascorm.connectPrereqCallback = {
         // TODO: do some sort of error handling.
     }
 
-};
-
-/**
- * Resizes iFrame and container height to iframes body size.
- * This function is declared on windows namespace so iframe onload event can find it.
- *  Used as mutation observer callback.
- *
- */
-var seledascorm_resize = function() {
-    let iFrame = document.querySelector('#seledascorm_object');
-    let layout = document.querySelector('#seledascorm_layout');
-    if (iFrame.contentWindow.document.body && layout) {
-        iFrame.style.height = (iFrame.contentWindow.document.body.scrollHeight + 50) + 'px';
-        layout.style.height = (iFrame.contentWindow.document.body.scrollHeight + 50) + 'px';
-    }
-};
-
-/**
- * IFrame's onload handler. Used to keep iFrame's height dynamic, varying on iFrame's contents.
- *
- * @param {Element} iFrame
- */
-var seledascorm_iframe_onload = function(iFrame) {
-    seledascorm_resize([], null);
-    // Set a mutation observer, so we can adapt to changes from iFrame's javascript (such
-    // as tab clicks o hide/show sections).
-    const config = {attributes: true, childList: true, subtree: true};
-    const observer = new MutationObserver(seledascorm_resize);
-    observer.observe(iFrame.contentWindow.document.body, config);
 };

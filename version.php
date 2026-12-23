@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2026122301;
-$plugin->release = '4.3.2-2';
+$plugin->version = 2026122302;
+$plugin->release = '4.3.2-3';
 $plugin->requires = 2023100902; // Moodle 4.3.2.
 $plugin->component = 'mod_seledascorm'; // Full name of the plugin (used for diagnostics).
 $plugin->cron = 0;

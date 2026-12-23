@@ -107,6 +107,8 @@ class mod_seledascorm_mod_form extends moodleform_mod {
         $filemanageroptions['subdirs'] = 0;
 
         $mform->addElement('filemanager', 'packagefile', get_string('package', 'mod_seledascorm'), null, $filemanageroptions);
+        $mform->addElement('static', 'webziphelp', '', get_string('webziphelp', 'mod_seledascorm'));
+        $mform->hideIf('webziphelp', 'seledascormtype', 'noteq', SELEDASCORM_TYPE_LOCAL);
         $mform->addHelpButton('packagefile', 'package', 'seledascorm');
         $mform->hideIf('packagefile', 'seledascormtype', 'in', $nonfilepickertypes);
 
@@ -171,7 +173,7 @@ class mod_seledascorm_mod_form extends moodleform_mod {
         // Toc display.
         $mform->addElement('select', 'hidetoc', get_string('hidetoc', 'mod_seledascorm'), seledascorm_get_hidetoc_array());
         $mform->addHelpButton('hidetoc', 'hidetoc', 'seledascorm');
-        $mform->setDefault('hidetoc', $cfgseledascorm->hidetoc);
+        $mform->setDefault('hidetoc', $cfgseledascorm->hidetoc == SELEDASCORM_TOC_DISABLED ? SELEDASCORM_TOC_DISABLED : SELEDASCORM_TOC_POPUP);
         $mform->setAdvanced('hidetoc', $cfgseledascorm->hidetoc_adv);
         $mform->disabledIf('hidetoc', 'seledascormtype', 'eq', SELEDASCORM_TYPE_AICCURL);
 
@@ -560,6 +562,9 @@ class mod_seledascorm_mod_form extends moodleform_mod {
     // Need to translate the "options" and "reference" field.
     public function set_data($defaultvalues) {
         $defaultvalues = (array)$defaultvalues;
+        if (isset($defaultvalues['hidetoc']) && $defaultvalues['hidetoc'] != SELEDASCORM_TOC_DISABLED) {
+            $defaultvalues['hidetoc'] = SELEDASCORM_TOC_POPUP;
+        }
 
         if (isset($defaultvalues['seledascormtype']) && isset($defaultvalues['reference'])) {
             switch ($defaultvalues['seledascormtype']) {

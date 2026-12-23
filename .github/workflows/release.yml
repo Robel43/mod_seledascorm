@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python3 scripts/package.py 4.3.2-2 mod_seledascorm
-          gh release upload "$GITHUB_REF_NAME" mod_seledascorm-4.3.2-2.zip
+          python3 scripts/package.py 4.3.2-3 mod_seledascorm
+          gh release upload "$GITHUB_REF_NAME" mod_seledascorm-4.3.2-3.zip
         env:
           GH_TOKEN: ${{ github.token }}

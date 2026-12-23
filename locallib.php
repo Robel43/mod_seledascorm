@@ -136,10 +136,10 @@ function seledascorm_get_skip_view_array() {
  * @return array an array of hide table of contents options
  */
 function seledascorm_get_hidetoc_array() {
-     return array(SELEDASCORM_TOC_SIDE => get_string('sided', 'mod_seledascorm'),
-                  SELEDASCORM_TOC_HIDDEN => get_string('hidden', 'mod_seledascorm'),
-                  SELEDASCORM_TOC_POPUP => get_string('popupmenu', 'mod_seledascorm'),
-                  SELEDASCORM_TOC_DISABLED => get_string('disabled', 'mod_seledascorm'));
+     return [
+        SELEDASCORM_TOC_POPUP => get_string('popupmenu', 'mod_seledascorm'),
+        SELEDASCORM_TOC_DISABLED => get_string('disabled', 'mod_seledascorm'),
+    ];
 }
 
 /**
@@ -294,6 +294,12 @@ function seledascorm_parse($seledascorm, $full) {
 
                 $packer = get_file_packer('application/zip');
                 $packagefile->extract_to_storage($packer, $context->id, 'mod_seledascorm', 'content', 0, '/');
+                if (!$fs->file_exists($context->id, 'mod_seledascorm', 'content', 0, '/', 'imsmanifest.xml')) {
+                    $entry = \mod_seledascorm\local\web_package::entry($packagefile->list_files($packer) ?: []);
+                    if ($entry) {
+                        \mod_seledascorm\local\web_package::add_manifest($context->id, $entry, $seledascorm->name);
+                    }
+                }
             }
 
         } else if (!$full) {

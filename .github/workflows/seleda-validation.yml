@@ -12,14 +12,15 @@ jobs:
           php-version: '8.0'
       - run: |
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
+          php scripts/test-web-package.php
           node tests/reporting/api.test.cjs
           node tests/reporting/player-compatibility.test.cjs
           test ! -d editor
           test ! -f dashboard.php
           test ! -f teacher.php
-          python3 scripts/package.py 4.3.2-2 mod_seledascorm
-          unzip -t mod_seledascorm-4.3.2-2.zip
+          python3 scripts/package.py 4.3.2-3 mod_seledascorm
+          unzip -t mod_seledascorm-4.3.2-3.zip
       - uses: actions/upload-artifact@v4
         with:
           name: mod_seledascorm
-          path: mod_seledascorm-4.3.2-2.zip
+          path: mod_seledascorm-4.3.2-3.zip

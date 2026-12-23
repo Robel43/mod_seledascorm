@@ -109,9 +109,11 @@ $strexit = get_string('exitactivity', 'mod_seledascorm');
 
 $coursecontext = context_course::instance($course->id);
 
-if ($displaymode == 'popup') {
+$inplayer = empty($seledascorm->popup) || $displaymode === 'popup';
+if ($inplayer) {
     $PAGE->set_pagelayout('embedded');
-} else {
+}
+if ($displaymode !== 'popup') {
     $shortname = format_string($course->shortname, true, array('context' => $coursecontext));
     $pagetitle = strip_tags("$shortname: ".format_string($seledascorm->name));
     $PAGE->set_title($pagetitle);
@@ -141,6 +143,12 @@ if (!file_exists($CFG->dirroot.'/mod/seledascorm/datamodels/'.$seledascorm->vers
 }
 require_once($CFG->dirroot.'/mod/seledascorm/datamodels/'.$seledascorm->version.'lib.php');
 
+// Keep the sequencing tree for the SCORM API, with a compact selector for multiple launch items.
+if ($seledascorm->hidetoc != SELEDASCORM_TOC_DISABLED) {
+    $items = $DB->count_records_select('seledascorm_scoes',
+        'seledascorm = ? AND ' . $DB->sql_isnotempty('seledascorm_scoes', 'launch', false, true), [$seledascorm->id]);
+    $seledascorm->hidetoc = $items > 1 ? SELEDASCORM_TOC_POPUP : SELEDASCORM_TOC_DISABLED;
+}
 $result = seledascorm_get_toc($USER, $seledascorm, $cm->id, SELEDASCORM_TOCJSLINK, $currentorg, $scoid,
     $mode, $attempt, true, true);
 $sco = $result->sco ?? null;
@@ -224,12 +232,17 @@ $PAGE->requires->string_for_js('contenttitle', 'mod_seledascorm');
 $name = false;
 
 $renderer = $PAGE->get_renderer('mod_seledascorm');
+echo html_writer::start_div($inplayer ? 'seleda-player' : '', ['id' => 'seledascormpage']);
+echo html_writer::start_div('seleda-controls');
+if ($inplayer) {
+    echo $renderer->generate_tocbox_action_buttons();
+}
 // Exit button should ONLY be displayed when in the current window.
 if ($displaymode !== 'popup') {
     echo $renderer->generate_editexitbar($exiturl, $cm);
 }
 
-echo html_writer::start_div('', array('id' => 'seledascormpage'));
+echo html_writer::end_div(); // Controls.
 echo html_writer::start_div('', array('id' => 'tocbox'));
 echo html_writer::div(html_writer::tag('script', '', array('id' => 'external-seledascormapi', 'type' => 'text/JavaScript')), '',
                         array('id' => 'seledascormapi-parent'));
@@ -248,8 +261,7 @@ if ($seledascorm->hidetoc == SELEDASCORM_TOC_POPUP || $mode == 'browse' || $mode
 
 echo html_writer::start_div('', array('id' => 'toctree'));
 
-// ADD actions button.
-echo $renderer->generate_tocbox_action_buttons();
+
 
 
 echo html_writer::div('', '', array('id' => 'seledascorm_toc_title'));
@@ -324,11 +336,7 @@ if (file_exists($CFG->dirroot.'/mod/seledascorm/datamodels/'.$seledascorm->versi
 
 $PAGE->requires->js_call_amd('mod_seledascorm/fullscreen', 'init');
 $PAGE->requires->js_call_amd('mod_seledascorm/accessibility_viewport', 'init');
-$PAGE->requires->js_call_amd('mod_seledascorm/learner_layout', 'init', [[
-    'contents' => get_string('learnercontents', 'mod_seledascorm'),
-    'open' => get_string('learneropencontents', 'mod_seledascorm'),
-    'close' => get_string('learnerclosecontents', 'mod_seledascorm'),
-]]);
+
 
 echo $OUTPUT->footer();
 
